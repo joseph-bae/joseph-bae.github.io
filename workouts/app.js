@@ -244,6 +244,13 @@
     $('funStatsGrid').innerHTML=stats.map(([label,value,note])=>`<article class="fun-stat"><span class="metric-label">${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><span>${escapeHTML(note)}</span></article>`).join('');
     const targets=[['Bench press',name=>/\bbench press\b/.test(name)],['Squat',name=>/^squat$/.test(name)||/^barbell squat$/.test(name)],['Overhead press',name=>/\boverhead press\b/.test(name)],['Lat pulldown',name=>/\blat pulldown\b/.test(name)],['Barbell row',name=>/barbell.*\brow\b/.test(name)]];
     $('maxLiftsGrid').innerHTML=targets.map(([label,match])=>{const best=entries.filter(row=>row.weight!==null&&match(row.liftKey)).reduce((max,row)=>Math.max(max,row.weight),0);return `<div class="max-lift"><span>${label}</span><strong>${best?`${compact(best)} lb`:'—'}</strong></div>`}).join('');
+    const liftTrainingDays=new Map();
+    entries.forEach((row)=>{
+      if(!liftTrainingDays.has(row.liftKey))liftTrainingDays.set(row.liftKey,{name:row.exercise,dates:new Set()});
+      liftTrainingDays.get(row.liftKey).dates.add(row.dateKey);
+    });
+    const favoriteLifts=[...liftTrainingDays.values()].map((lift)=>({...lift,days:lift.dates.size})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name)).slice(0,3);
+    $('favoriteLiftsList').innerHTML=favoriteLifts.length?favoriteLifts.map((lift,index)=>`<div class="favorite-lift"><span class="favorite-lift-rank">${index+1}</span><strong>${escapeHTML(lift.name)}</strong><span>${lift.days.toLocaleString()} ${lift.days===1?'day':'days'}</span></div>`).join(''):'<p class="favorite-lifts-empty">No lift history yet.</p>';
   }
 
   function renderAnnualOverview() {
