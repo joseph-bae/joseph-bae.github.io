@@ -62,3 +62,38 @@ button.annual-day.has-workout:hover{background:var(--cardinal-dark)}
 .annual-day.selected{box-shadow:inset 0 0 0 2px var(--gold)}
 .annual-day.empty{visibility:hidden}
 @media(max-width:760px){.annual-heading{align-items:stretch}.annual-year-controls{justify-content:flex-start}.annual-month{grid-template-columns:1fr;gap:10px;padding:13px}.annual-month-calendar{width:min(100%,320px)}.annual-legend .calendar-hint{font-size:9px}}
+.leaderboard-heading{align-items:flex-end}
+.period-control{display:flex;flex-direction:column;gap:6px;min-width:150px;color:#a39d9c;font-size:8px;font-weight:700;letter-spacing:.14em}
+.period-control select,.matchup-controls select{height:37px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font:600 11px var(--sans);letter-spacing:normal}
+.leaderboard-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start;gap:14px}
+.leaderboard-card{min-width:0;padding:18px;background:#fff;border:1px solid var(--line)}
+.leaderboard-card .history-header{margin-bottom:14px}
+.leaderboard-table-wrap{width:100%;overflow-x:auto}
+.leaderboard-table,.head-to-head-table{min-width:440px}
+.leaderboard-table th,.head-to-head-table th{white-space:nowrap}
+.leaderboard-table td,.head-to-head-table td{vertical-align:middle;white-space:nowrap}
+.leaderboard-athlete{font-weight:600}
+.rank-badge{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#f3f0ee;color:#777071;font-size:9px;font-weight:700}
+.rank-badge.top-rank{background:#fbf1ed;color:var(--cardinal)}
+.matchup-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:9px;margin-bottom:13px}
+.matchup-controls label{display:flex;min-width:0;flex-direction:column;gap:6px;color:#a39d9c;font-size:8px;font-weight:700;letter-spacing:.12em}
+.matchup-controls select{width:100%;min-width:0;padding:0 7px;font-size:10px}
+.matchup-versus{padding-bottom:11px;color:#b3a9a8;font-family:var(--display);font-size:9px;font-weight:800}
+.head-to-head-table{min-width:340px}
+.head-to-head-table th{max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.head-to-head-table td:first-child{color:#777071;font-size:10px}
+.head-to-head-table td strong{font-family:var(--display);font-size:12px}
+.h2h-lead{display:block;margin-bottom:2px;color:var(--cardinal);font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+@media(max-width:950px){.leaderboard-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.leaderboard-heading{align-items:stretch}.period-control{min-width:0;width:100%}.period-control select{width:100%}.leaderboard-card{padding:14px}.leaderboard-grid{gap:10px}}
+.lift-faceoff-card{margin-top:14px}
+.lift-faceoff-controls{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr) minmax(190px,1.1fr);align-items:end;gap:10px;margin:15px 0}
+.lift-faceoff-controls>label{display:flex;min-width:0;flex-direction:column;gap:6px;color:#a39d9c;font-size:8px;font-weight:700;letter-spacing:.12em}
+.lift-faceoff-controls>label select{width:100%;height:36px;min-width:0;padding:0 8px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font:600 11px var(--sans);letter-spacing:normal}
+.lift-faceoff-controls>.matchup-versus{justify-self:center;padding-bottom:11px}
+.lift-select-control{display:flex;min-width:190px;flex-direction:column;gap:6px;color:#a39d9c;font-size:8px;font-weight:700;letter-spacing:.14em}
+.lift-select-control select{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);font:600 11px var(--sans);letter-spacing:normal}
+.lift-faceoff-table{min-width:620px}
+.lift-faceoff-table td strong{white-space:normal}
+.lift-faceoff-note{margin:10px 0 0;color:#a19a9b;font-size:9px;line-height:1.5}
+@media(max-width:760px){.lift-faceoff-card .history-header{align-items:stretch;flex-direction:column;gap:14px}.lift-faceoff-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.lift-faceoff-controls>.matchup-versus{display:none}.lift-select-control{width:100%;min-width:0;grid-column:1/-1}.lift-faceoff-card{margin-top:10px}}

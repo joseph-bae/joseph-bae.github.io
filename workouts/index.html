@@ -29,6 +29,7 @@
         <button class="view-tab" type="button" data-view="annual">Annual overview</button>
         <button class="view-tab" type="button" data-view="log">Workout log</button>
         <button class="view-tab" type="button" data-view="stats">Athlete stats</button>
+        <button class="view-tab" type="button" data-view="leaderboard">Leaders</button>
       </nav>
 
       <section class="overview-strip" id="calendarOverview" aria-label="Monthly training summary">
@@ -68,6 +69,15 @@
         <div class="data-page-heading annual-heading"><div><p class="eyebrow">A YEAR OF SHOWING UP</p><h2>Annual overview</h2><p>Every workout day, marked in cardinal.</p></div><div class="annual-year-controls"><button class="month-arrow" id="prevYear" type="button" aria-label="Previous year"><svg viewBox="0 0 20 20"><path d="m12.5 4.5-5 5.5 5 5.5"/></svg></button><strong id="annualYearTitle"></strong><button class="month-arrow" id="nextYear" type="button" aria-label="Next year"><svg viewBox="0 0 20 20"><path d="m7.5 4.5 5 5.5-5 5.5"/></svg></button><button class="today-button" id="currentYear" type="button">This year</button></div></div>
         <div class="annual-legend"><i></i><span>Workout logged</span><span class="calendar-hint">Select any date to open it on the calendar</span></div>
         <div class="annual-months" id="annualCalendar" aria-label="Yearly workout calendar"></div>
+      </section>
+
+      <section class="page-view data-page leaderboard-page" id="leaderboardView" data-page-view="leaderboard" hidden>
+        <div class="data-page-heading leaderboard-heading"><div><p class="eyebrow">FRIENDLY COMPETITION</p><h2>Leaderboard</h2><p>Compare training consistency, volume, and streaks.</p></div><label class="period-control"><span>PERIOD</span><select id="leaderboardPeriod"><option value="all">All time</option><option value="year">This year</option><option value="month">This month</option></select></label></div>
+        <div class="leaderboard-grid">
+          <section class="leaderboard-card" aria-labelledby="leaderboardTableTitle"><div class="history-header"><div><h3 id="leaderboardTableTitle">Rankings</h3><p id="leaderboardPeriodNote">All recorded training</p></div></div><div class="leaderboard-table-wrap"><table class="leaderboard-table"><thead><tr><th>RANK</th><th>ATHLETE</th><th>WORKOUT DAYS</th><th>VOLUME</th><th>BEST STREAK</th></tr></thead><tbody id="leaderboardRows"></tbody></table></div></section>
+          <section class="leaderboard-card head-to-head-card" aria-labelledby="headToHeadTitle"><div class="history-header"><div><h3 id="headToHeadTitle">Head to head</h3><p>Compare two athletes over the same period.</p></div></div><div class="matchup-controls"><label><span>ATHLETE 1</span><select id="headToHeadLeft"></select></label><span class="matchup-versus">VS</span><label><span>ATHLETE 2</span><select id="headToHeadRight"></select></label></div><div class="leaderboard-table-wrap"><table class="head-to-head-table"><thead><tr><th>MEASURE</th><th id="headToHeadLeftName">ATHLETE 1</th><th id="headToHeadRightName">ATHLETE 2</th></tr></thead><tbody id="headToHeadRows"></tbody></table></div></section>
+        </div>
+        <section class="leaderboard-card lift-faceoff-card" aria-labelledby="liftFaceoffTitle"><div class="history-header"><div><h3 id="liftFaceoffTitle">Lift face-off</h3><p>Choose a pair and compare their shared lifts.</p></div></div><div class="lift-faceoff-controls"><label><span>ATHLETE 1</span><select id="faceoffAthleteLeft"></select></label><span class="matchup-versus">VS</span><label><span>ATHLETE 2</span><select id="faceoffAthleteRight"></select></label><label class="lift-select-control"><span>LIFT</span><select id="faceoffLift"></select></label></div><div class="leaderboard-table-wrap"><table class="head-to-head-table lift-faceoff-table"><thead><tr><th>MEASURE</th><th id="faceoffLeftName">ATHLETE 1</th><th id="faceoffRightName">ATHLETE 2</th></tr></thead><tbody id="liftFaceoffRows"></tbody></table></div><p class="lift-faceoff-note">Volume includes entries with usable sets and reps. Strength change compares the first and latest recorded working weights in this period.</p></section>
       </section>
 
       <section class="page-view data-page" id="statsView" data-page-view="stats" hidden>

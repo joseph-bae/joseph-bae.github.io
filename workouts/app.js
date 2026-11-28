@@ -10,6 +10,8 @@
   let selectedDate = '';
   let activeLift = '';
   let activeView = 'calendar';
+  let leaderboardPeriod = 'all';
+  let faceoffLift = '';
   const compact = (value) => Number(value).toLocaleString('en-US', { maximumFractionDigits: 1 });
 
   function canonicalExercise(value) {
@@ -186,6 +188,7 @@
     if(activeView==='log')renderLog();
     if(activeView==='annual')renderAnnualOverview();
     if(activeView==='stats')renderProfileStats();
+    if(activeView==='leaderboard')renderLeaderboard();
   }
   async function refreshFromSheet() {
     if(refreshInProgress)return;
@@ -268,8 +271,112 @@
     }).join('');
   }
 
+  function rowsForLeaderboardPeriod(profileKey) {
+    const source=profileEntries[profileKey]||[];
+    if(leaderboardPeriod==='all')return source;
+    const year=today.getFullYear(),month=today.getMonth();
+    return source.filter((row)=>row.date.getFullYear()===year&&(leaderboardPeriod!=='month'||row.date.getMonth()===month));
+  }
+
+  function leaderboardSummary(profileKey) {
+    const rows=rowsForLeaderboardPeriod(profileKey);
+    const dates=[...new Set(rows.map((row)=>row.dateKey))].sort();
+    let longest=0,streak=0,previous=null;
+    for(const dateKey of dates){const date=new Date(`${dateKey}T00:00:00Z`);streak=previous&&date-previous===86400000?streak+1:1;longest=Math.max(longest,streak);previous=date;}
+    return {profileKey,name:profileNames[profileKey]||`Athlete ${profileKey.slice(-1)}`,days:dates.length,volume:rows.reduce((sum,row)=>sum+(row.volume||0),0),streak:longest};
+  }
+
+  function renderLeaderboard() {
+    const periodLabels={all:'All recorded training',year:`${today.getFullYear()} training`,month:new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(today)};
+    $('leaderboardPeriodNote').textContent=periodLabels[leaderboardPeriod];
+    const options=PROFILE_KEYS.map((key)=>`<option value="${key}">${escapeHTML(profileNames[key]||`Athlete ${key.slice(-1)}`)}</option>`).join('');
+    const left=$('headToHeadLeft'),right=$('headToHeadRight');
+    const leftValue=left.value||PROFILE_KEYS[0];
+    let rightValue=right.value||PROFILE_KEYS[1];
+    if(leftValue===rightValue)rightValue=PROFILE_KEYS.find((key)=>key!==leftValue)||PROFILE_KEYS[1];
+    left.innerHTML=options;right.innerHTML=options;left.value=leftValue;right.value=rightValue;
+
+    const summaries=PROFILE_KEYS.map(leaderboardSummary);
+    const sorted=[...summaries].sort((a,b)=>b.days-a.days||b.volume-a.volume||a.name.localeCompare(b.name));
+    $('leaderboardRows').innerHTML=sorted.map((row,index)=>`<tr><td><span class="rank-badge${index===0&&row.days?' top-rank':''}">${index+1}</span></td><td class="leaderboard-athlete">${escapeHTML(row.name)}</td><td>${row.days.toLocaleString()}</td><td>${compact(row.volume)} lb</td><td>${row.streak} ${row.streak===1?'day':'days'}</td></tr>`).join('');
+
+    const leftSummary=summaries.find((row)=>row.profileKey===left.value)||summaries[0];
+    const rightSummary=summaries.find((row)=>row.profileKey===right.value)||summaries[1];
+    $('headToHeadLeftName').textContent=leftSummary.name;
+    $('headToHeadRightName').textContent=rightSummary.name;
+    const metrics=[['Workout days','days',(value)=>value.toLocaleString()],['Total volume','volume',(value)=>`${compact(value)} lb`],['Best streak','streak',(value)=>`${value} ${value===1?'day':'days'}`]];
+    $('headToHeadRows').innerHTML=metrics.map(([label,key,format])=>{
+      const a=leftSummary[key],b=rightSummary[key],winner=a===b?'':a>b?'left':'right';
+      return `<tr><td>${label}</td><td>${winner==='left'?'<span class="h2h-lead">Leads</span>':''}<strong>${format(a)}</strong></td><td>${winner==='right'?'<span class="h2h-lead">Leads</span>':''}<strong>${format(b)}</strong></td></tr>`;
+    }).join('');
+    renderLiftFaceoff();
+  }
+
+  function liftFaceoffSummary(profileKey,liftKey) {
+    const rows=rowsForLeaderboardPeriod(profileKey).filter((row)=>row.liftKey===liftKey);
+    const weightedRows=rows.filter((row)=>row.weight!==null);
+    const weightsByDate=new Map();
+    weightedRows.forEach((row)=>weightsByDate.set(row.dateKey,Math.max(weightsByDate.get(row.dateKey)||0,row.weight)));
+    const weightHistory=[...weightsByDate].sort((a,b)=>a[0].localeCompare(b[0]));
+    const firstWeight=weightHistory[0]?.[1]??null;
+    const latestWeight=weightHistory.at(-1)?.[1]??null;
+    const volumeRows=rows.filter((row)=>row.volume!==null);
+    const enoughProgress=weightHistory.length>1;
+    const change=enoughProgress?latestWeight-firstWeight:null;
+    return {
+      volume:volumeRows.length?volumeRows.reduce((sum,row)=>sum+row.volume,0):null,
+      maxWeight:weightedRows.length?weightedRows.reduce((max,row)=>Math.max(max,row.weight),0):null,
+      firstWeight,latestWeight,change,
+      changePercent:firstWeight?change/firstWeight*100:null,
+      enoughProgress,
+      hasRows:rows.length>0
+    };
+  }
+
+  function renderLiftFaceoff() {
+    const leftSelect=$('faceoffAthleteLeft'),rightSelect=$('faceoffAthleteRight');
+    const profileOptions=PROFILE_KEYS.map((key)=>`<option value="${key}">${escapeHTML(profileNames[key]||`Athlete ${key.slice(-1)}`)}</option>`).join('');
+    const leftKey=leftSelect.value||PROFILE_KEYS[0];
+    let rightKey=rightSelect.value||PROFILE_KEYS[1];
+    if(leftKey===rightKey)rightKey=PROFILE_KEYS.find((key)=>key!==leftKey)||PROFILE_KEYS[1];
+    leftSelect.innerHTML=profileOptions;rightSelect.innerHTML=profileOptions;
+    leftSelect.value=leftKey;rightSelect.value=rightKey;
+    $('faceoffLeftName').textContent=profileNames[leftKey]||`Athlete ${leftKey.slice(-1)}`;
+    $('faceoffRightName').textContent=profileNames[rightKey]||`Athlete ${rightKey.slice(-1)}`;
+    const rightLifts=new Set((profileEntries[rightKey]||[]).map((row)=>row.liftKey));
+    const commonLifts=[...new Set((profileEntries[leftKey]||[]).map((row)=>row.liftKey))].filter((lift)=>rightLifts.has(lift)).sort((a,b)=>a.localeCompare(b));
+    const select=$('faceoffLift');
+    if(!commonLifts.includes(faceoffLift))faceoffLift=commonLifts[0]||'';
+    select.innerHTML=commonLifts.map((lift)=>`<option value="${escapeHTML(lift)}">${escapeHTML(canonicalExercise(lift).label)}</option>`).join('');
+    select.disabled=!commonLifts.length;
+    if(!commonLifts.length){
+      $('liftFaceoffRows').innerHTML='<tr><td colspan="3">No shared lifts are recorded for this pair yet.</td></tr>';
+      return;
+    }
+    select.value=faceoffLift;
+    const left=liftFaceoffSummary(leftKey,faceoffLift),right=liftFaceoffSummary(rightKey,faceoffLift);
+    const progressText=(summary)=>{
+      if(summary.firstWeight===null)return 'No weight recorded';
+      const first=compact(summary.firstWeight),latest=compact(summary.latestWeight);
+      if(!summary.enoughProgress)return `${first} lb · need another date`;
+      const delta=`${summary.change>0?'+':''}${compact(summary.change)} lb`;
+      const percentage=summary.changePercent===null?'':` (${summary.changePercent>0?'+':''}${compact(summary.changePercent)}%)`;
+      return `${first} → ${latest} lb · ${delta}${percentage}`;
+    };
+    const comparisons=[
+      ['Total volume',left.volume,right.volume,(value)=>value===null?'—':`${compact(value)} lb`],
+      ['Highest weight',left.maxWeight,right.maxWeight,(value)=>value===null?'—':`${compact(value)} lb`],
+      ['Strength change',left.change,right.change,(_value,summary)=>progressText(summary)]
+    ];
+    $('liftFaceoffRows').innerHTML=comparisons.map(([label,a,b,format])=>{
+      const comparable=a!==null&&b!==null;
+      const winner=!comparable||a===b?'':a>b?'left':'right';
+      return `<tr><td>${label}</td><td>${winner==='left'?'<span class="h2h-lead">Leads</span>':''}<strong>${format(a,left)}</strong></td><td>${winner==='right'?'<span class="h2h-lead">Leads</span>':''}<strong>${format(b,right)}</strong></td></tr>`;
+    }).join('');
+  }
+
   function setView(view) {
-    if(!['calendar','annual','log','stats'].includes(view))return;
+    if(!['calendar','annual','log','stats','leaderboard'].includes(view))return;
     activeView=view;
     document.querySelectorAll('[data-page-view]').forEach(page=>{page.hidden=page.dataset.pageView!==view;});
     $('calendarOverview').hidden=view!=='calendar';
@@ -277,6 +384,7 @@
     if(view==='log')renderLog();
     if(view==='annual')renderAnnualOverview();
     if(view==='stats')renderProfileStats();
+    if(view==='leaderboard')renderLeaderboard();
   }
 
   function updateStats() {
@@ -346,6 +454,7 @@
     if(activeView==='log')renderLog();
     if(activeView==='annual')renderAnnualOverview();
     if(activeView==='stats')renderProfileStats();
+    if(activeView==='leaderboard')renderLeaderboard();
   }
 
   function renderDay(dateKey) {
@@ -479,6 +588,12 @@
   $('nextYear').addEventListener('click',()=>{annualYear++;renderAnnualOverview()});
   $('currentYear').addEventListener('click',()=>{annualYear=today.getFullYear();renderAnnualOverview()});
   $('annualCalendar').addEventListener('click',(event)=>{const button=event.target.closest('[data-annual-date]');if(!button)return;const dateKey=button.dataset.annualDate;const [year,month]=dateKey.split('-').map(Number);shownMonth=new Date(year,month-1,1);setView('calendar');renderDay(dateKey)});
+  $('leaderboardPeriod').addEventListener('change',()=>{leaderboardPeriod=$('leaderboardPeriod').value;renderLeaderboard()});
+  $('headToHeadLeft').addEventListener('change',renderLeaderboard);
+  $('headToHeadRight').addEventListener('change',renderLeaderboard);
+  $('faceoffAthleteLeft').addEventListener('change',renderLiftFaceoff);
+  $('faceoffAthleteRight').addEventListener('change',renderLiftFaceoff);
+  $('faceoffLift').addEventListener('change',()=>{faceoffLift=$('faceoffLift').value;renderLiftFaceoff()});
   $('calendarGrid').addEventListener('click',(event)=>{const button=event.target.closest('[data-date]');if(!button)return;const [year,month]=button.dataset.date.split('-').map(Number);if(year!==shownMonth.getFullYear()||month-1!==shownMonth.getMonth()){shownMonth=new Date(year,month-1,1)}renderDay(button.dataset.date)});
   $('dayContent').addEventListener('click',(event)=>{const button=event.target.closest('[data-lift]');if(button)openLift(button.dataset.lift)});
   $('profileButton').addEventListener('click',()=>{const open=$('profileMenu').hidden;$('profileMenu').hidden=!open;$('profileButton').setAttribute('aria-expanded',String(open));});
