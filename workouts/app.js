@@ -7,6 +7,7 @@
   const today = new Date(); today.setHours(0,0,0,0);
   let shownMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   let annualYear = today.getFullYear();
+  let recapMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   let selectedDate = '';
   let activeLift = '';
   let activeView = 'calendar';
@@ -251,6 +252,37 @@
     });
     const favoriteLifts=[...liftTrainingDays.values()].map((lift)=>({...lift,days:lift.dates.size})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name)).slice(0,3);
     $('favoriteLiftsList').innerHTML=favoriteLifts.length?favoriteLifts.map((lift,index)=>`<div class="favorite-lift"><span class="favorite-lift-rank">${index+1}</span><strong>${escapeHTML(lift.name)}</strong><span>${lift.days.toLocaleString()} ${lift.days===1?'day':'days'}</span></div>`).join(''):'<p class="favorite-lifts-empty">No lift history yet.</p>';
+    renderMonthlyRecap();
+  }
+
+  function renderMonthlyRecap() {
+    const year=recapMonth.getFullYear(),month=recapMonth.getMonth();
+    const monthPrefix=`${year}-${String(month+1).padStart(2,'0')}`;
+    const monthRows=entries.filter((row)=>row.dateKey.startsWith(monthPrefix));
+    $('monthlyRecapMonth').textContent=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric'}).format(recapMonth);
+    const trainingDays=new Set(monthRows.map((row)=>row.dateKey)).size;
+    const volumeRows=monthRows.filter((row)=>row.volume!==null);
+    const totalVolume=volumeRows.reduce((sum,row)=>sum+row.volume,0);
+    const liftDays=new Map();
+    monthRows.forEach((row)=>{
+      if(!liftDays.has(row.liftKey))liftDays.set(row.liftKey,{name:row.exercise,dates:new Set()});
+      liftDays.get(row.liftKey).dates.add(row.dateKey);
+    });
+    const favorite=[...liftDays.values()].map((lift)=>({...lift,days:lift.dates.size})).sort((a,b)=>b.days-a.days||a.name.localeCompare(b.name))[0];
+    const weightedRows=monthRows.filter((row)=>row.weight!==null);
+    const heaviest=weightedRows.reduce((best,row)=>!best||row.weight>best.weight?row:best,null);
+    const dailyVolumes=new Map();
+    volumeRows.forEach((row)=>dailyVolumes.set(row.dateKey,(dailyVolumes.get(row.dateKey)||0)+row.volume));
+    const standout=[...dailyVolumes].sort((a,b)=>b[1]-a[1])[0];
+    const standoutDate=standout?new Date(`${standout[0]}T12:00:00`):null;
+    const cards=[
+      ['Training days',trainingDays.toLocaleString(),trainingDays===1?'day logged':'days logged'],
+      ['Total volume',volumeRows.length?`${compact(totalVolume)} lb`:'—',volumeRows.length?`${volumeRows.length.toLocaleString()} entries with usable volume`:'no calculable volume'],
+      ['Favorite lift',favorite?favorite.name:'—',favorite?`${favorite.days} ${favorite.days===1?'day':'days'} trained`:'no lifts logged'],
+      ['Heaviest weight',heaviest?`${compact(heaviest.weight)} lb`:'—',heaviest?heaviest.exercise:'no weight recorded'],
+      ['Standout session',standoutDate?shortDate(standoutDate):'—',standout?`${compact(standout[1])} lb tracked volume`:'no calculable session volume']
+    ];
+    $('monthlyRecapStats').innerHTML=cards.map(([label,value,note])=>`<article class="monthly-wrap-stat"><span class="metric-label">${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><span>${escapeHTML(note)}</span></article>`).join('');
   }
 
   function renderAnnualOverview() {
@@ -591,6 +623,9 @@
   $('prevMonth').addEventListener('click',()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()-1,1);renderCalendar()});
   $('nextMonth').addEventListener('click',()=>{shownMonth=new Date(shownMonth.getFullYear(),shownMonth.getMonth()+1,1);renderCalendar()});
   $('todayButton').addEventListener('click',()=>{shownMonth=new Date(today.getFullYear(),today.getMonth(),1);renderCalendar();renderDay(keyFor(today))});
+  $('recapPrevMonth').addEventListener('click',()=>{recapMonth=new Date(recapMonth.getFullYear(),recapMonth.getMonth()-1,1);renderMonthlyRecap()});
+  $('recapNextMonth').addEventListener('click',()=>{recapMonth=new Date(recapMonth.getFullYear(),recapMonth.getMonth()+1,1);renderMonthlyRecap()});
+  $('recapThisMonth').addEventListener('click',()=>{recapMonth=new Date(today.getFullYear(),today.getMonth(),1);renderMonthlyRecap()});
   $('prevYear').addEventListener('click',()=>{annualYear--;renderAnnualOverview()});
   $('nextYear').addEventListener('click',()=>{annualYear++;renderAnnualOverview()});
   $('currentYear').addEventListener('click',()=>{annualYear=today.getFullYear();renderAnnualOverview()});
