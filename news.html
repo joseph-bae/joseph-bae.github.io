@@ -23,13 +23,23 @@
 	<!-- Load an icon library to show a hamburger menu (bars) on small screens -->
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-	<div class="topnav" id="myTopnav">
+	<link rel="stylesheet" href="assets/css/nav.css" />
+<div class="topnav" id="myTopnav">
 	  <a href="../index.html">Home</a>
 	  <a href="publications.html">Publications</a>
 	  <a href="news.html" class="active">News</a>
 	  <a href="about.html">About</a> 
 	  <!-- <a href="blog.html">Blog</a> -->
-  	  <a href="javascript:void(0);" class="icon" onclick="myFunction()">
+	  <a href="resume.html">Resume</a>
+  	  
+    <div class="dropdown">
+      <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Fun Stuff <span aria-hidden="true">&#9662;</span></button>
+      <div class="dropdown-menu">
+        <a href="fun-stuff/bolo-bao/index.html">Bolo Bao Rankings</a>
+        <a href="fun-stuff/protein-powder/index.html">Protein Powder Prices</a>
+      </div>
+    </div>
+    <a href="javascript:void(0);" class="icon" onclick="myFunction()">
 	    <i class="fa fa-bars"></i>
 	  </a>
 	</div>
@@ -454,5 +464,7 @@ print 'It took ' + i + ' iterations to sort the deck.';</code></pre>
 			<script src="../assets/js/util.js"></script>
 			<script src="../assets/js/main.js"></script>
 
-	</body>
+	
+<script src="assets/js/nav.js"></script>
+</body>
 </html>

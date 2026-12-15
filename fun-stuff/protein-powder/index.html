@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#242e32">
+  <title>Protein Powder Price Comparison Tool — Joseph Bae</title>
+  <link rel="stylesheet" href="../../assets/css/blog.css">
+  <link rel="stylesheet" href="../../assets/css/nav.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../images/favicon/favicon-32x32.png">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="../../assets/js/nav.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <nav class="topnav" id="myTopnav" aria-label="Main navigation">
+    <a href="../../index.html">Home</a>
+    <a href="../../pubs.html">Publications</a>
+    <a href="../../blog.html">Blog</a>
+    <a href="../../resume.html">Resume</a>
+    <div class="dropdown">
+      <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Fun Stuff <span aria-hidden="true">&#9662;</span></button>
+      <div class="dropdown-menu">
+        <a href="../bolo-bao/index.html">Bolo Bao Rankings</a>
+        <a class="active" href="index.html" aria-current="page">Protein Powder Prices</a>
+      </div>
+    </div>
+    <a href="javascript:void(0);" class="icon" onclick="myFunction()" aria-label="Toggle navigation"><i class="fa fa-bars"></i></a>
+  </nav>
+
+  <main class="price-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">A PERSONAL COMPARISON TOOL</p>
+        <h1>Protein Powder Price Comparison Tool</h1>
+        <p class="intro">Compare the real cost of protein, including lactase adjustments for the intolerant.</p>
+      </div>
+      <div class="source-tools">
+        <div class="source-badge"><span class="source-dot"></span><span id="sourceStatus">Loading comparison sheet…</span></div>
+        <label class="import-button">Upload spreadsheet<input id="importFile" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label>
+        <span class="import-status" id="importStatus" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <section class="summary-grid" aria-label="Comparison summary">
+      <article class="summary-card summary-best">
+        <span class="summary-label" id="bestLabel">BEST LACTASE-ADJUSTED VALUE</span>
+        <strong id="bestValue">—</strong>
+        <span id="bestProduct" class="summary-detail">Loading products</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">COMPARISONS</span>
+        <strong id="productCount">—</strong>
+        <span id="recordCount" class="summary-detail">standard and personal</span>
+      </article>
+      <label class="summary-card pill-price-card" for="pillPrice">
+        <span class="summary-label">LACTASE PILL PRICE</span>
+        <span class="price-input-wrap"><span>$</span><input id="pillPrice" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Lactase price per pill"></span>
+        <span class="summary-detail">per pill · saved in this browser</span>
+      </label>
+    </section>
+
+    <section class="comparison-panel" aria-labelledby="comparisonTitle">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">THE LEADERBOARD</p>
+          <h2 id="comparisonTitle">Cost per gram of protein</h2>
+        </div>
+        <div class="table-controls">
+          <label class="mode-toggle" for="useLactaseRanking">
+            <input id="useLactaseRanking" type="checkbox" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+            <span class="mode-copy"><strong>Include lactase in ranking</strong><small id="rankingModeHelp">Controls price sort and ranking</small></span>
+          </label>
+          <label class="search-box"><span class="visually-hidden">Filter products</span><input id="searchProducts" type="search" placeholder="Find a product or vendor"></label>
+          <label class="sort-box"><span class="visually-hidden">Sort comparisons</span><select id="sortProducts"><option value="value">Best value first</option><option value="date">Most recently checked</option></select></label>
+        </div>
+      </div>
+      <p class="formula-note" id="formulaNote">Sorted by lactase-adjusted cost. Each price shows its percentage above the best for that same basis.</p>
+      <div class="table-scroll">
+        <table class="comparison-table">
+          <thead><tr><th scope="col">#</th><th scope="col">Product</th><th scope="col">Vendor / date checked</th><th scope="col">Package price</th><th scope="col">Servings</th><th scope="col">Protein / serving</th><th scope="col">Lactase?</th><th scope="col">Pills / serving</th><th scope="col"><span class="visually-hidden">Actions</span></th><th scope="col" class="powder-price-column">Powder-only / g</th><th scope="col" class="adjusted-price-column">Lactase-adjusted / g</th></tr></thead>
+          <tbody id="comparisonRows"><tr><td colspan="11" class="loading-cell">Reading the comparison workbook…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="table-footnote">Shared prices come from <code>assets/ProteinReference.xlsx</code>. Upload .xlsx, .xls, or .csv files with headings such as Product, Date, Vendor, Cost, Servings, Protein per serving, and Lactase Required. Missing inputs stay blank and editable; lactase defaults to No if that column is omitted.</p>
+    </section>
+
+    <div class="table-actions">
+      <p>Input cells can be edited directly. Incomplete rows stay at the bottom until the required values are filled in.</p>
+      <button class="add-button" id="addRowButton" type="button"><span aria-hidden="true">+</span> Add entry</button>
+    </div>
+
+    <footer class="page-footer">Spreadsheet uploads, table edits, and lactase settings are saved only in this browser. Updating the published workbook refreshes the shared comparison list.</footer>
+  </main>
+</body>
+</html>

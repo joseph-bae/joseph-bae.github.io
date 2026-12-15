@@ -1,0 +1,90 @@
+/* Shared dropdown and responsive behavior for the site navigation. */
+.topnav {
+	position: relative;
+	display: flow-root;
+	background-color: #333;
+	overflow: visible !important;
+	z-index: 20;
+}
+
+.topnav .dropdown {
+	float: left;
+	position: relative;
+}
+
+.topnav .dropdown-toggle {
+	appearance: none;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #f2f2f2;
+	cursor: pointer;
+	display: block;
+	font: inherit;
+	font-size: 17px;
+	line-height: inherit;
+	text-align: center;
+	padding: 14px 16px;
+}
+
+.topnav .dropdown-toggle:hover,
+.topnav .dropdown-toggle:focus-visible,
+.topnav .dropdown.open .dropdown-toggle {
+	background: #ddd;
+	color: #222;
+	outline: none;
+}
+
+.topnav .dropdown-menu {
+	background: #333;
+	box-shadow: 0 6px 12px rgba(0, 0, 0, .2);
+	display: none;
+	left: 0;
+	min-width: 190px;
+	position: absolute;
+	top: 100%;
+}
+
+.topnav .dropdown.open .dropdown-menu,
+.topnav .dropdown:hover .dropdown-menu,
+.topnav .dropdown:focus-within .dropdown-menu {
+	display: block;
+}
+
+.topnav .dropdown-menu a {
+	float: none;
+	text-align: left;
+	white-space: nowrap;
+}
+
+@media screen and (max-width: 700px) {
+	.topnav a:not(.icon),
+	.topnav .dropdown {
+		display: none;
+	}
+
+	.topnav a.icon {
+		display: block !important;
+		float: right;
+	}
+
+	.topnav.responsive {
+		position: relative;
+	}
+
+	.topnav.responsive a:not(.icon),
+	.topnav.responsive .dropdown {
+		display: block;
+		float: none;
+		text-align: left;
+	}
+
+	.topnav.responsive .dropdown-menu {
+		box-shadow: none;
+		position: static;
+	}
+
+	.topnav.responsive .dropdown-menu a {
+		padding-left: 32px;
+	}
+}

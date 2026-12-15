@@ -145,13 +145,21 @@ window.onclick = function(event) {
 </script>
 <body class="w3-light-grey">
 
-  <div class="topnav" id="myTopnav">
+  <link rel="stylesheet" href="assets/css/nav.css" />
+<div class="topnav" id="myTopnav">
     <a href="index.html">Home</a>
     <a href="pubs.html">Publications</a>
     <!-- <a href="News.html">News</a> -->
     <a href="blog.html" class>Blog</a>
     <!-- <a href="baeball.html">Beat The Streak</a> -->
-    <a href="resume.html">Resume</a> 
+    <a href="resume.html">Resume</a>
+    <div class="dropdown">
+      <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Fun Stuff <span aria-hidden="true">&#9662;</span></button>
+      <div class="dropdown-menu">
+        <a href="fun-stuff/bolo-bao/index.html">Bolo Bao Rankings</a>
+        <a href="fun-stuff/protein-powder/index.html">Protein Powder Prices</a>
+      </div>
+    </div> 
     <a href="javascript:void(0);" class="icon" onclick="myFunction()">
       <i class="fa fa-bars"></i>
     </a>
@@ -927,5 +935,7 @@ and is wrapped around the whole page content, except for the footer in this exam
 
 </footer>
 
+
+<script src="assets/js/nav.js"></script>
 </body>
 </html>
