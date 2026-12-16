@@ -81,7 +81,19 @@
 
 	.topnav.responsive .dropdown-menu {
 		box-shadow: none;
+		bottom: auto;
+		inset: auto;
 		position: static;
+		top: auto;
+		transform: none;
+	}
+
+	.topnav.responsive .dropdown:not(.open) .dropdown-menu {
+		display: none;
+	}
+
+	.topnav.responsive .dropdown.open .dropdown-menu {
+		display: block;
 	}
 
 	.topnav.responsive .dropdown-menu a {
