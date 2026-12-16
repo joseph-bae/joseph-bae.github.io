@@ -19,6 +19,7 @@
     importStatus: document.getElementById("importStatus"),
     importFile: document.getElementById("importFile"),
     rows: document.getElementById("comparisonRows"),
+    table: document.querySelector(".comparison-table"),
     count: document.getElementById("productCount"),
     recordCount: document.getElementById("recordCount"),
     bestValue: document.getElementById("bestValue"),
@@ -151,7 +152,12 @@
   }
 
   function money(value) {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(value);
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 4,
+      maximumFractionDigits: 4
+    }).format(value);
   }
 
   function perGram(value) {
@@ -260,9 +266,7 @@
     checkbox.className = "lactase-cell-input";
     checkbox.setAttribute("aria-label", `Requires lactase for ${record.product || "unnamed entry"}`);
     checkbox.addEventListener("change", () => updateRecord(record, "needsLactase", checkbox.checked));
-    const text = document.createElement("span");
-    text.textContent = checkbox.checked ? "Yes" : "No";
-    line.append(checkbox, text);
+    line.appendChild(checkbox);
     cell.appendChild(line);
     if (computed.valid) {
       const note = document.createElement("span");
@@ -375,6 +379,8 @@
   }
 
   function render() {
+    elements.table.classList.toggle("show-adjusted-price", state.useLactaseAdjusted);
+    elements.table.classList.toggle("show-powder-price", !state.useLactaseAdjusted);
     const query = state.search.trim().toLowerCase();
     const decorated = allRecords()
       .filter((record) => `${record.product} ${record.vendor}`.toLowerCase().includes(query))

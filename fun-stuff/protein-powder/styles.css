@@ -370,37 +370,36 @@ body {
 	width: 42px;
 }
 
-.comparison-table .powder-price-column,
-.comparison-table .adjusted-price-column {
+.comparison-table.show-powder-price .powder-price-column,
+.comparison-table.show-adjusted-price .adjusted-price-column {
 	background: #f8fbfa;
 	position: sticky;
 	z-index: 2;
+	right: 0;
 }
 
 .comparison-table th.powder-price-column,
 .comparison-table td.powder-price-column {
 	min-width: 175px;
-	right: 190px;
 	width: 175px;
 }
 
 .comparison-table th.adjusted-price-column,
 .comparison-table td.adjusted-price-column {
 	min-width: 190px;
-	right: 0;
 	width: 190px;
 }
 
-.comparison-table thead .powder-price-column,
-.comparison-table thead .adjusted-price-column {
+.comparison-table.show-powder-price thead .powder-price-column,
+.comparison-table.show-adjusted-price thead .adjusted-price-column {
 	z-index: 4;
 }
 
-.comparison-table .powder-price-column {
+.comparison-table.show-powder-price .powder-price-column {
 	box-shadow: -8px 0 10px -10px rgba(38, 50, 56, .6);
 }
 
-.comparison-table .adjusted-price-column {
+.comparison-table.show-adjusted-price .adjusted-price-column {
 	box-shadow: -8px 0 10px -8px rgba(38, 50, 56, .35);
 }
 
@@ -691,6 +690,121 @@ body {
 }
 
 @media (max-width: 520px) {
+	.table-scroll {
+		overflow: visible;
+	}
+
+	.comparison-table {
+		display: block;
+		min-width: 0;
+		width: 100%;
+	}
+
+	.comparison-table thead {
+		display: none;
+	}
+
+	.comparison-table tbody {
+		display: grid;
+		gap: 12px;
+	}
+
+	.comparison-table tbody tr {
+		background: #fff;
+		border: 1px solid var(--line);
+		border-radius: 10px;
+		box-shadow: 0 5px 15px rgba(36, 46, 50, .045);
+		display: grid;
+		gap: 0 12px;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		overflow: hidden;
+		padding: 12px;
+	}
+
+	.comparison-table tbody td {
+		background: transparent !important;
+		border: 0;
+		box-shadow: none !important;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0 !important;
+		order: 5;
+		padding: 8px 2px;
+		position: static !important;
+		width: auto !important;
+	}
+
+	.comparison-table tbody td::before {
+		color: #879397;
+		content: "";
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+	}
+
+	.comparison-table tbody td:nth-child(1) {
+		display: none;
+	}
+
+	.comparison-table tbody td:nth-child(2) {
+		grid-column: 1 / -1;
+		order: 1;
+		padding-top: 4px;
+	}
+
+	.comparison-table tbody td:nth-child(2)::before { content: "Product"; }
+	.comparison-table tbody td:nth-child(3) {
+		grid-column: 1 / -1;
+		order: 3;
+	}
+	.comparison-table tbody td:nth-child(3)::before { content: "Vendor / date checked"; }
+	.comparison-table tbody td:nth-child(4) { order: 4; }
+	.comparison-table tbody td:nth-child(4)::before { content: "Package price"; }
+	.comparison-table tbody td:nth-child(5) { order: 5; }
+	.comparison-table tbody td:nth-child(5)::before { content: "Servings"; }
+	.comparison-table tbody td:nth-child(6) { order: 6; }
+	.comparison-table tbody td:nth-child(6)::before { content: "Protein / serving"; }
+	.comparison-table tbody td:nth-child(7) { order: 7; }
+	.comparison-table tbody td:nth-child(7)::before { content: "Lactase?"; }
+	.comparison-table tbody td:nth-child(8) { order: 8; }
+	.comparison-table tbody td:nth-child(8)::before { content: "Pills / serving"; }
+	.comparison-table tbody td:nth-child(9) {
+		align-items: flex-end;
+		grid-column: 1 / -1;
+		order: 10;
+	}
+	.comparison-table tbody td:nth-child(10),
+	.comparison-table tbody td:nth-child(11) {
+		grid-column: 1 / -1;
+	}
+	.comparison-table tbody td:nth-child(10)::before { content: "Powder-only / g"; }
+	.comparison-table tbody td:nth-child(11)::before { content: "Lactase-adjusted / g"; }
+	.comparison-table.show-adjusted-price tbody td:nth-child(11) { order: 2; }
+	.comparison-table.show-adjusted-price tbody td:nth-child(10) { order: 9; }
+	.comparison-table.show-powder-price tbody td:nth-child(10) { order: 2; }
+	.comparison-table.show-powder-price tbody td:nth-child(11) { order: 9; }
+
+	.comparison-table tbody td:nth-child(10) strong,
+	.comparison-table tbody td:nth-child(11) strong {
+		font-size: 17px;
+	}
+
+	.comparison-table tbody td:nth-child(2) .cell-input {
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.comparison-table tbody td:nth-child(3) .cell-input {
+		max-width: none;
+	}
+
+	.comparison-table tbody .empty-cell,
+	.comparison-table tbody .loading-cell {
+		grid-column: 1 / -1;
+	}
+
 	.summary-grid {
 		gap: 9px;
 	}
