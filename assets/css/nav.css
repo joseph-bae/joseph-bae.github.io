@@ -69,7 +69,14 @@
 	}
 
 	.topnav.responsive {
+		padding-top: 48px;
 		position: relative;
+	}
+
+	.topnav.responsive a.icon {
+		position: absolute;
+		right: 0;
+		top: 0;
 	}
 
 	.topnav.responsive a:not(.icon),
