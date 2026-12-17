@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171c2b">
+  <title> MapleStory Classic Calculator</title>
+  <link rel="stylesheet" href="../../assets/css/blog.css">
+  <link rel="stylesheet" href="../../assets/css/nav.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="../../assets/js/nav.js" defer></script>
+  <script src="items.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <nav class="topnav" id="myTopnav" aria-label="Main navigation">
+    <a href="../../index.html">Home</a>
+    <a href="../../pubs.html">Publications</a>
+    <a href="../../blog.html">Blog</a>
+    <a href="../../resume.html">Resume</a>
+    <div class="dropdown">
+      <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Fun Stuff <span aria-hidden="true">&#9662;</span></button>
+      <div class="dropdown-menu">
+        <a href="../bolo-bao/index.html">Bolo Bao Rankings</a>
+        <a href="../protein-powder/index.html">Protein Powder Prices</a>
+        <a class="active" href="index.html" aria-current="page">MS Training</a>
+      </div>
+    </div>
+    <a href="javascript:void(0);" class="icon" onclick="myFunction()" aria-label="Toggle navigation"><i class="fa fa-bars"></i></a>
+  </nav>
+  <main class="app-shell">
+    <section class="intro">
+      <div>
+        <h1>Maplestory Classic <span>Training</span></h1>
+        <p class="lede">Measure EXP and meso rates, including potion costs and ETC drops.</p>
+      </div>
+    </section>
+
+    <form id="sessionForm" autocomplete="off">
+      <section class="panel session-panel" aria-labelledby="sessionHeading">
+        <div class="section-heading">
+          <div><p class="eyebrow">01 / SESSION</p><h2 id="sessionHeading">Where and when</h2></div>
+          
+        </div>
+        <div class="session-grid">
+          <label class="field map-field"><span>Map</span><input id="mapName" name="mapName" type="text" placeholder="Run 1"></label>
+          <label class="field"><span>Start date &amp; time</span><input id="startTime" name="startTime" type="datetime-local" required></label>
+          <label class="field"><span>End date &amp; time</span><input id="endTime" name="endTime" type="datetime-local" required></label>
+        </div>
+      </section>
+
+      <section class="panel progress-panel" aria-labelledby="progressHeading">
+        <div class="section-heading">
+          <div><p class="eyebrow">02 / EXPERIENCE &amp; MESOS</p><h2 id="progressHeading">Before and after</h2></div>
+          
+        </div>
+        <div class="before-after-grid">
+          <div class="side-heading"><span></span><strong>START</strong></div>
+          <div class="side-heading"><span></span><strong>END</strong></div>
+          <label class="field"><span>Level</span><input id="startLevel" name="startLevel" type="number" min="1" max="100" step="1" inputmode="numeric" required></label>
+          <label class="field"><span>Level</span><input id="endLevel" name="endLevel" type="number" min="1" max="100" step="1" inputmode="numeric" required></label>
+          <label class="field"><span>EXP in current level</span><input id="startExp" name="startExp" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required></label>
+          <label class="field"><span>EXP in current level</span><input id="endExp" name="endExp" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required></label>
+          <label class="field"><span>Mesos</span><input id="startMesos" name="startMesos" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required></label>
+          <label class="field"><span>Mesos</span><input id="endMesos" name="endMesos" type="number" min="0" step="1" inputmode="numeric" placeholder="0" required></label>
+        </div>
+        <div class="level-up-note" id="levelUpNote" aria-live="polite">EXP gained is calculated from your level and current-level EXP readings.</div>
+      </section>
+
+      <section class="panel supplies-panel" aria-labelledby="suppliesHeading">
+        <div class="section-heading">
+          <div><p class="eyebrow">03 / POTIONS</p><h2 id="suppliesHeading">Inventory and cost</h2></div>
+          
+        </div>
+        <p class="section-copy">Add each potion type you used and enter the inventory counts before and after. Prices start at your supplied NPC prices and can be changed.</p>
+        <div class="supply-table-wrap">
+          <table class="supply-table">
+            <thead><tr><th>POTION</th><th>NPC PRICE / EACH</th><th>START COUNT</th><th>END COUNT</th><th>NET USED</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
+            <tbody id="potionRows"></tbody>
+          </table>
+        </div>
+        <div class="drop-actions"><button class="secondary-button" id="addPotion" type="button"><span aria-hidden="true">＋</span> Add potion</button><span class="field-hint">Potion cost = (starting inventory − ending inventory) × NPC unit price. Negative usage means inventory increased.</span></div>
+        <template id="potionRowTemplate">
+          <tr class="potion-row">
+            <td><div class="item-picker"><input class="potion-name" type="search" placeholder="Search potions…" aria-label="Potion type" autocomplete="off"><div class="picker-options" role="listbox" hidden></div></div></td>
+            <td><label class="meso-input"><span>₥</span><input class="potion-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter price" aria-label="NPC potion price per item"></label></td>
+            <td><input class="potion-start" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Potion inventory at session start"></td>
+            <td><input class="potion-end" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Potion inventory at session end"></td>
+            <td class="used-count potion-used">—</td>
+            <td><button class="remove-drop remove-potion" type="button" aria-label="Remove potion row">×</button></td>
+          </tr>
+        </template>
+      </section>
+
+      <section class="panel drops-panel" aria-labelledby="dropsHeading">
+        <div class="section-heading">
+          <div><p class="eyebrow">04 / ETC DROPS</p><h2 id="dropsHeading">NPC sell-back estimate</h2></div>
+          
+        </div>
+        <p class="section-copy">Search the provided ETC item list or type a missing item and enter its NPC sell-back price. We assume all listed drops are sold to an NPC.</p>
+        <div class="drop-table-wrap">
+          <table class="drop-table">
+            <thead><tr><th>ETC ITEM</th><th>QUANTITY</th><th>NPC SELL-BACK / EACH</th><th>EST. VALUE</th><th><span class="visually-hidden">Remove</span></th></tr></thead>
+            <tbody id="dropRows"></tbody>
+          </table>
+        </div>
+        <div class="drop-actions"><button class="secondary-button" id="addDrop" type="button"><span aria-hidden="true">＋</span> Add drop</button><span class="field-hint">Add missing item names and NPC prices manually. Custom entries stay in this browser.</span></div>
+        <template id="dropRowTemplate">
+          <tr class="drop-row">
+            <td><div class="item-picker"><input class="drop-name" type="search" placeholder="Search ETC drops…" aria-label="ETC item" autocomplete="off"><div class="picker-options" role="listbox" hidden></div></div></td>
+            <td><input class="drop-quantity" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="Quantity collected"></td>
+            <td><label class="meso-input"><span>₥</span><input class="drop-price" type="number" min="0" step="1" inputmode="numeric" placeholder="Enter price" aria-label="NPC sell-back price per item"></label></td>
+            <td class="drop-value">₥0</td>
+            <td><button class="remove-drop" type="button" aria-label="Remove drop row">×</button></td>
+          </tr>
+        </template>
+      </section>
+
+      <div class="calculate-row"><p>Adjusted mesos assume your end balance is recorded <strong>before selling</strong> the ETC listed above.</p><button class="calculate-button" id="calculateButton" type="submit">Calculate session <span aria-hidden="true">→</span></button></div>
+    </form>
+
+    <section class="results-section" id="resultsSection" aria-labelledby="resultsHeading" aria-live="polite">
+      <div class="section-heading results-heading"><div><p class="eyebrow">YOUR RESULTS</p><h2 id="resultsHeading">Session summary</h2></div><span id="durationBadge" class="duration-badge">Enter session details</span></div>
+      <div class="result-grid">
+        <article class="result-card result-rate"><span class="result-label">MESOS / HOUR</span><strong id="adjustedRate">—</strong><span class="result-caption">net session value per hour</span></article>
+        <article class="result-card result-rate"><span class="result-label">EXP / HOUR</span><strong id="expRate">—</strong><span class="result-caption">training pace</span></article>
+        <article class="result-card"><span class="result-label">EXP GAINED</span><strong id="expTotal">—</strong><span class="result-caption">raw amount</span></article>
+        <article class="result-card"><span class="result-label">RAW MESO CHANGE</span><strong id="rawMeso">—</strong><span class="result-caption">end mesos − start mesos</span></article>
+        <article class="result-card"><span class="result-label">ETC VALUE</span><strong id="etcValue">—</strong><span class="result-caption">NPC sell-back estimate</span></article>
+        <article class="result-card"><span class="result-label">POTION COST</span><strong id="potionCost">—</strong><span class="result-caption" id="potionUseCaption">Meat and Lemon net use</span></article>
+        <article class="result-card"><span class="result-label">ADJUSTED MESOS</span><strong id="adjustedMeso">—</strong><span class="result-caption">raw change + ETC value − potion cost</span></article>
+      </div>
+
+      <div class="history-actions"><button class="secondary-button" id="saveSession" type="button" disabled>Save to history</button><button class="text-button" id="newSession" type="button">New session</button><button class="text-button" id="exportHistory" type="button">Export history</button></div>
+    </section>
+
+    <section class="panel history-panel" aria-labelledby="historyHeading">
+      <div class="section-heading"><div><p class="eyebrow">LOCAL ARCHIVE</p><h2 id="historyHeading">Session history</h2></div><span class="history-count" id="historyCount">0 saved</span></div>
+      <p class="section-copy">History is stored only in this browser. Export a backup if you want to keep it elsewhere.</p>
+      <div id="historyList" class="history-list"><div class="history-empty">Saved sessions will appear here.</div></div>
+    </section>
+
+    <footer class="page-footer">
+      <p>Unofficial fan-made tool. MapleStory Classic is a Nexon game.</p>
+      
+    </footer>
+  </main>
+</body>
+</html>
