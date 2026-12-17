@@ -55,9 +55,11 @@
         history: state.history,
         customItems: state.customItems
       }));
+      return true;
     } catch (error) {
       elements.explainer.textContent = "Browser storage is full or unavailable. Export your history before continuing.";
       console.warn("Could not save local session history.", error);
+      return false;
     }
   }
 
@@ -350,9 +352,11 @@
     const session = { ...latestCalculation, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, savedAt: new Date().toISOString() };
     addCustomDropFacts(session);
     state.history.unshift(session);
-    persist();
+    const persisted = persist();
     renderHistory();
-    elements.explainer.textContent = "Session saved in this browser. Export a backup from the history controls.";
+    elements.explainer.textContent = persisted
+      ? "Session saved in this browser. Export a backup from the history controls."
+      : "Session added on this page, but browser storage failed. Export history before leaving or reloading.";
   }
 
   function dateLabel(value) {
