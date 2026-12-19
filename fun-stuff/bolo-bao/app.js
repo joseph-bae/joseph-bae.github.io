@@ -37,12 +37,12 @@
     address: ["address", "street", "location", "streetaddress"],
     neighborhood: ["neighborhood", "neighbourhood", "area", "district"],
     city: ["city", "town", "region"],
-    variant: ["variant", "type", "style", "kind", "flavor", "flavour"],
+    variant: ["variant", "type", "style", "kind"],
     cost: ["cost", "price", "amount"],
     dateVisited: ["datevisited", "date", "visited", "visitdate", "dateofvisit"],
     score: ["score", "rating", "overall", "overallscore", "stars", "totalscore"],
     crust: ["crust", "top", "topping", "scorecrust", "crustscore"],
-    bun: ["bun", "bread", "interior", "texture", "scorebun", "bunscore"],
+    flavor: ["flavor", "flavour", "scoreflavor", "flavorscore", "taste", "bun"],
     value: ["value", "scorevalue", "valuescore"],
     comments: ["comments", "comment", "notes", "note", "review", "tastingnotes", "thoughts"],
     image: ["image", "photo", "img", "imagepath", "imageurl", "photourl", "picture", "filename"],
@@ -253,7 +253,7 @@
           dateTs: parseDateValue(rawDate),
           score,
           crust: parseScore(cellText(row, map.crust)),
-          bun: parseScore(cellText(row, map.bun)),
+          flavor: parseScore(cellText(row, map.flavor)),
           value: parseScore(cellText(row, map.value)),
           comments: cellText(row, map.comments),
           imageUrl: resolveImageUrl(cellText(row, map.image)),
@@ -339,7 +339,7 @@
   function renderSubScores(entry) {
     const items = [
       entry.crust !== null ? `Crust ${formatScore(entry.crust)}` : "",
-      entry.bun !== null ? `Bun ${formatScore(entry.bun)}` : "",
+      entry.flavor !== null ? `Flavor ${formatScore(entry.flavor)}` : "",
       entry.value !== null ? `Value ${formatScore(entry.value)}` : ""
     ].filter(Boolean);
 
