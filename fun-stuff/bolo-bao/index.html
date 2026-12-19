@@ -39,16 +39,58 @@
           <p class="eyebrow">THE LEADERBOARD</p>
           <h2 id="ranking-title">The current order</h2>
         </div>
-        <span class="ranking-count">0 ranked</span>
+        <div class="heading-actions">
+          <button class="refresh-btn" id="refreshButton" type="button" title="Refresh from Google Sheets">Refresh</button>
+          <span class="ranking-count" id="rankingCount">0 ranked</span>
+        </div>
       </div>
-      <div class="empty-state">
-        <span class="bao-mark" aria-hidden="true">包</span>
-        <h3>The first ranking is on its way.</h3>
-        <p>Shop visits and tasting notes will show up here as the list grows.</p>
+
+      <div class="ranking-controls" id="rankingControls" hidden>
+        <input class="control-input" id="searchEntries" type="search" placeholder="Search bakery, neighborhood, notes..." aria-label="Search entries">
+        <div class="control-group">
+          <div class="control-select-wrap" id="cityFilterWrap" hidden>
+            <select class="control-select" id="filterCity" aria-label="Filter by city">
+              <option value="">All cities</option>
+            </select>
+          </div>
+          <div class="control-select-wrap" id="variantFilterWrap" hidden>
+            <select class="control-select" id="filterVariant" aria-label="Filter by variant">
+              <option value="">All variants</option>
+            </select>
+          </div>
+          <select class="control-select" id="sortEntries" aria-label="Sort rankings">
+            <option value="score">Highest score</option>
+            <option value="cost">Lowest cost</option>
+            <option value="recent">Most recent</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="rankingList">
+        <div class="empty-state">
+          <span class="bao-mark" aria-hidden="true">包</span>
+          <h3>The first ranking is on its way.</h3>
+          <p>Shop visits and tasting notes will show up here as the list grows.</p>
+        </div>
       </div>
     </section>
-    <p class="page-note">Have a favorite? The list will grow one bun at a time.</p>
+
+    <section class="ranking-card wishlist-card" id="wishlistCard" aria-labelledby="wishlist-title" hidden>
+      <div class="ranking-heading">
+        <div>
+          <p class="eyebrow">NEXT UP</p>
+          <h2 id="wishlist-title">Want to try</h2>
+        </div>
+        <span class="ranking-count" id="wishlistCount">0 saved</span>
+      </div>
+      <div id="wishlistList"></div>
+    </section>
+
+    <p class="page-note" id="syncStatus">Have a favorite? The list will grow one bun at a time.</p>
   </main>
   <script src="../../assets/js/nav.js"></script>
+  <script src="sheet-config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

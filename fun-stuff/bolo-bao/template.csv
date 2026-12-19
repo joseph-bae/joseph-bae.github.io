@@ -1,0 +1,2 @@
+name,address,neighborhood,city,variant,cost,date_visited,score,crust,bun,value,comments,image,maps_url,status
+Example Bakery (replace me),123 Main St,Chinatown,New York,Butter (bo lo yau),$3.50,2026-12-18,4.5,4.5,4.5,4.5,"Crackly, golden top and warm, fluffy center.",example.jpg,,ranked
