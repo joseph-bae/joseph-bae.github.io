@@ -294,6 +294,10 @@ body {
 	width: 100%;
 }
 
+.bao-thumb [hidden] {
+	display: none;
+}
+
 .bao-thumb .bao-mark {
 	font-size: 24px;
 	height: 100%;
