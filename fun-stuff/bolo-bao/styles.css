@@ -132,27 +132,67 @@ body {
 }
 
 .refresh-btn {
-	background: transparent;
-	border: 1px solid #dfd5c5;
+	align-items: center;
+	background: #fffefa;
+	border: 1px solid #e3d6c4;
 	border-radius: 20px;
-	color: #6b5f52;
+	box-shadow: 0 1px 2px rgba(65, 48, 31, .05);
+	color: #7c5132;
 	cursor: pointer;
+	display: inline-flex;
 	font-family: inherit;
 	font-size: 12px;
 	font-weight: 600;
-	padding: 6px 12px;
-	transition: background .15s ease, border-color .15s ease, color .15s ease;
+	gap: 6px;
+	height: 30px;
+	letter-spacing: .01em;
+	line-height: 1;
+	padding: 0 12px;
+	transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .12s ease;
+}
+
+.refresh-icon {
+	flex-shrink: 0;
+	transition: transform .35s ease;
 }
 
 .refresh-btn:hover:not(:disabled) {
-	background: #f6f0e6;
-	border-color: #cbbca6;
-	color: #322d27;
+	background: #f6ede1;
+	border-color: #d2bfa7;
+	box-shadow: 0 2px 6px rgba(65, 48, 31, .08);
+	color: #5a371f;
+	transform: translateY(-1px);
+}
+
+.refresh-btn:hover:not(:disabled) .refresh-icon {
+	transform: rotate(45deg);
+}
+
+.refresh-btn:active:not(:disabled) {
+	transform: translateY(0);
+}
+
+.refresh-btn:focus-visible {
+	box-shadow: 0 0 0 3px rgba(183, 100, 62, .22);
+	outline: none;
 }
 
 .refresh-btn:disabled {
 	cursor: default;
-	opacity: .6;
+	opacity: .65;
+}
+
+.refresh-btn.is-loading .refresh-icon {
+	animation: bao-spin .8s linear infinite;
+}
+
+@keyframes bao-spin {
+	from {
+		transform: rotate(0deg);
+	}
+	to {
+		transform: rotate(360deg);
+	}
 }
 
 .ranking-controls {

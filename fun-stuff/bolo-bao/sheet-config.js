@@ -4,7 +4,7 @@
 // In Google Sheets: File -> Share -> Publish to web -> select the tab -> CSV -> Publish.
 (function (root) {
   const config = {
-    csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRHMcT6XgRC3O1cQzKsT6iD7KpgSscWiQDGb2qdm8qoq35N47GCCktsCUQkJpFy_-yghNQjvJeTlRrb/pubhtml',
+    csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRHMcT6XgRC3O1cQzKsT6iD7KpgSscWiQDGb2qdm8qoq35N47GCCktsCUQkJpFy_-yghNQjvJeTlRrb/pub?output=csv',
     imagesDir: 'images/'
   };
   root.BOLO_BAO_CONFIG = config;

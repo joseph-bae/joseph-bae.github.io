@@ -210,7 +210,19 @@
     return /^(want\s*to\s*try|wishlist|to\s*try|queued|queue|next|saved|unrated|todo|to-do)$/.test(normalized);
   }
 
+  function normalizeSheetUrl(rawUrl) {
+    const url = new URL(rawUrl, window.location.href);
+    if (url.hostname === "docs.google.com" && /\/pubhtml$/i.test(url.pathname)) {
+      url.pathname = url.pathname.replace(/\/pubhtml$/i, "/pub");
+      if (!url.searchParams.has("output")) url.searchParams.set("output", "csv");
+    }
+    return url;
+  }
+
   function parseEntries(csvText) {
+    if (/^\s*<!doctype html/i.test(csvText) || /^\s*<html/i.test(csvText)) {
+      throw new Error("The Google Sheets URL returned a web page instead of CSV. Make sure it ends with /pub?output=csv.");
+    }
     const rows = parseCsv(csvText);
     if (rows.length < 2) return [];
     const map = buildHeaderMap(rows[0]);
@@ -521,12 +533,15 @@
 
     state.loading = true;
     state.error = "";
-    if (elements.refresh) elements.refresh.disabled = true;
+    if (elements.refresh) {
+      elements.refresh.disabled = true;
+      elements.refresh.classList.add("is-loading");
+    }
     if (elements.status) elements.status.textContent = "Syncing with Google Sheets...";
     render();
 
     try {
-      const freshUrl = new URL(csvUrl, window.location.href);
+      const freshUrl = normalizeSheetUrl(csvUrl);
       freshUrl.searchParams.set("_t", String(Date.now()));
       const response = await fetch(freshUrl.toString(), {
         cache: "no-store",
@@ -545,7 +560,10 @@
       if (elements.status) elements.status.textContent = state.error;
     } finally {
       state.loading = false;
-      if (elements.refresh) elements.refresh.disabled = false;
+      if (elements.refresh) {
+        elements.refresh.disabled = false;
+        elements.refresh.classList.remove("is-loading");
+      }
       render();
     }
   }
