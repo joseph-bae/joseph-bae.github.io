@@ -37,7 +37,7 @@
     address: ["address", "street", "location", "streetaddress"],
     neighborhood: ["neighborhood", "neighbourhood", "area", "district"],
     city: ["city", "town", "region"],
-    variant: ["variant", "type", "style", "kind", "bun", "flavor", "flavour"],
+    variant: ["variant", "type", "style", "kind", "flavor", "flavour"],
     cost: ["cost", "price", "amount"],
     dateVisited: ["datevisited", "date", "visited", "visitdate", "dateofvisit"],
     score: ["score", "rating", "overall", "overallscore", "stars", "totalscore"],
