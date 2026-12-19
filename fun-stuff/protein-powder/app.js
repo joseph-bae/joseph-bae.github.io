@@ -31,7 +31,16 @@
     modeToggle: document.getElementById("useLactaseRanking"),
     search: document.getElementById("searchProducts"),
     sort: document.getElementById("sortProducts"),
-    addRow: document.getElementById("addRowButton")
+    addRow: document.getElementById("addRowButton"),
+    calcProtein: document.getElementById("calcProtein"),
+    calcPrice: document.getElementById("calcPrice"),
+    calcPills: document.getElementById("calcPills"),
+    calcClear: document.getElementById("calcClear"),
+    calcBaseValue: document.getElementById("calcBaseValue"),
+    calcBaseVsBest: document.getElementById("calcBaseVsBest"),
+    calcAdjustedValue: document.getElementById("calcAdjustedValue"),
+    calcAdjustedVsBest: document.getElementById("calcAdjustedVsBest"),
+    calcLactaseDetail: document.getElementById("calcLactaseDetail")
   };
 
   const fieldAliases = {
@@ -335,6 +344,73 @@
     return `${difference < 0.05 ? "" : "+"}${difference.toFixed(1)}% vs best shown`;
   }
 
+  function updateCalcComparison(el, value, best, basisLabel) {
+    el.classList.remove("is-better", "is-worse", "is-equal");
+    if (best === null || !(best > 0)) {
+      el.textContent = "No table reference yet";
+      return;
+    }
+    const difference = (value / best - 1) * 100;
+    if (Math.abs(difference) < 0.05) {
+      el.textContent = `Same as best ${basisLabel} in table`;
+      el.classList.add("is-equal");
+    } else if (difference < 0) {
+      el.textContent = `${difference.toFixed(1)}% vs best ${basisLabel} in table`;
+      el.classList.add("is-better");
+    } else {
+      el.textContent = `+${difference.toFixed(1)}% vs best ${basisLabel} in table`;
+      el.classList.add("is-worse");
+    }
+  }
+
+  let lastBestBaseAll = null;
+  let lastBestAdjustedAll = null;
+
+  function renderQuickCalculator(bestBaseAll = lastBestBaseAll, bestAdjustedAll = lastBestAdjustedAll) {
+    if (!elements.calcProtein || !elements.calcPrice || !elements.calcPills) return;
+    lastBestBaseAll = bestBaseAll;
+    lastBestAdjustedAll = bestAdjustedAll;
+
+    const proteinVal = numberOrNull(elements.calcProtein.value);
+    const priceVal = numberOrNull(elements.calcPrice.value);
+    const pillsRaw = numberOrNull(elements.calcPills.value);
+    const hasAnyInput = Boolean(
+      elements.calcProtein.value.trim() ||
+      elements.calcPrice.value.trim() ||
+      elements.calcPills.value.trim()
+    );
+    elements.calcClear.hidden = !hasAnyInput;
+
+    const hasValidCore = proteinVal !== null && proteinVal > 0 && priceVal !== null && priceVal >= 0;
+    if (!hasValidCore) {
+      elements.calcBaseValue.textContent = "—";
+      elements.calcAdjustedValue.textContent = "—";
+      elements.calcBaseVsBest.classList.remove("is-better", "is-worse", "is-equal");
+      elements.calcAdjustedVsBest.classList.remove("is-better", "is-worse", "is-equal");
+      elements.calcBaseVsBest.textContent = hasAnyInput ? "Enter positive protein and non-negative price" : "Enter protein and price";
+      elements.calcAdjustedVsBest.textContent = "Uses pill price above";
+      elements.calcLactaseDetail.textContent = "";
+      return;
+    }
+
+    const pills = pillsRaw !== null && pillsRaw > 0 ? pillsRaw : 0;
+    const base = priceVal / proteinVal;
+    const lactaseCost = pills * state.pillPrice;
+    const adjusted = (priceVal + lactaseCost) / proteinVal;
+
+    elements.calcBaseValue.textContent = perGram(base);
+    elements.calcAdjustedValue.textContent = perGram(adjusted);
+    updateCalcComparison(elements.calcBaseVsBest, base, bestBaseAll, "base");
+    updateCalcComparison(elements.calcAdjustedVsBest, adjusted, bestAdjustedAll, "adjusted");
+
+    if (pills > 0) {
+      const lactasePerGram = lactaseCost / proteinVal;
+      elements.calcLactaseDetail.textContent = `+${perGram(lactasePerGram)} (${pills} pill${pills === 1 ? "" : "s"} · $${lactaseCost.toFixed(2)})`;
+    } else {
+      elements.calcLactaseDetail.textContent = "No lactase pills added";
+    }
+  }
+
   function makeRow(record, rank, computed, bestBase, bestAdjusted) {
     const row = document.createElement("tr");
     if (!computed.valid) row.classList.add("incomplete-row");
@@ -382,9 +458,11 @@
     elements.table.classList.toggle("show-adjusted-price", state.useLactaseAdjusted);
     elements.table.classList.toggle("show-powder-price", !state.useLactaseAdjusted);
     const query = state.search.trim().toLowerCase();
-    const decorated = allRecords()
-      .filter((record) => `${record.product} ${record.vendor}`.toLowerCase().includes(query))
-      .map((record) => ({ record, computed: metrics(record) }));
+    const allDecorated = allRecords().map((record) => ({ record, computed: metrics(record) }));
+    const allValid = allDecorated.filter((item) => item.computed.valid);
+    const bestBaseAll = allValid.reduce((best, item) => best === null || item.computed.base < best ? item.computed.base : best, null);
+    const bestAdjustedAll = allValid.reduce((best, item) => best === null || item.computed.adjusted < best ? item.computed.adjusted : best, null);
+    const decorated = allDecorated.filter((item) => `${item.record.product} ${item.record.vendor}`.toLowerCase().includes(query));
     const validShown = decorated.filter((item) => item.computed.valid);
     const bestBase = validShown.reduce((best, item) => best === null || item.computed.base < best ? item.computed.base : best, null);
     const bestAdjusted = validShown.reduce((best, item) => best === null || item.computed.adjusted < best ? item.computed.adjusted : best, null);
@@ -429,6 +507,8 @@
       elements.bestValue.textContent = "—";
       elements.bestProduct.textContent = query ? "No matching comparisons" : "Fill the required cells to start ranking";
     }
+
+    renderQuickCalculator(bestBaseAll, bestAdjustedAll);
   }
 
   function fingerprint(record) {
@@ -545,6 +625,18 @@
     });
     elements.importFile.addEventListener("change", importSpreadsheet);
     elements.addRow.addEventListener("click", addEntry);
+    [elements.calcProtein, elements.calcPrice, elements.calcPills].forEach((input) => {
+      if (input) input.addEventListener("input", () => renderQuickCalculator());
+    });
+    if (elements.calcClear) {
+      elements.calcClear.addEventListener("click", () => {
+        elements.calcProtein.value = "";
+        elements.calcPrice.value = "";
+        elements.calcPills.value = "";
+        renderQuickCalculator();
+        elements.calcProtein.focus();
+      });
+    }
 
     try {
       await loadStandardWorkbook();

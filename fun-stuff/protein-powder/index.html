@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#242e32">
-  <title>Protein Shake Price Comparison Tool — Joseph Bae</title>
+  <title>Protein Cost Calculator — Joseph Bae</title>
   <link rel="stylesheet" href="../../assets/css/blog.css">
   <link rel="stylesheet" href="../../assets/css/nav.css">
   <link rel="stylesheet" href="styles.css">
@@ -23,7 +23,7 @@
       <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Personal Projects <span aria-hidden="true">&#9662;</span></button>
       <div class="dropdown-menu">
         <a href="../bolo-bao/index.html">Bolo Bao Rankings</a>
-        <a class="active" href="index.html" aria-current="page">Protein Powder Prices</a>
+        <a class="active" href="index.html" aria-current="page">Protein Cost Calculator</a>
         <a href="../ms-training/index.html">MS Training</a>
         <a href="../../workouts/index.html">Workout Tracker</a>
       </div>
@@ -34,8 +34,8 @@
   <main class="price-page">
     <header class="page-heading">
       <div>
-        <h1>Protein Powder Price Comparison Tool</h1>
-        <p class="intro">Compare the real cost of protein, including lactase adjustments for the intolerant.</p>
+        <h1>Protein Cost Calculator</h1>
+        <p class="intro">Compare the real cost of protein across powders, food, and more — including optional lactase adjustments.</p>
       </div>
       <div class="source-tools">
         <div class="source-badge"><span class="source-dot"></span><span id="sourceStatus">Loading comparison sheet…</span></div>
@@ -60,6 +60,55 @@
         <span class="price-input-wrap"><span>$</span><input id="pillPrice" type="number" min="0" step="0.01" inputmode="decimal" aria-label="Lactase price per pill"></span>
         <span class="summary-detail">per pill · saved in this browser</span>
       </label>
+    </section>
+
+    <section class="quick-calc-panel" aria-labelledby="quickCalcTitle">
+      <div class="quick-calc-header">
+        <div>
+          <p class="eyebrow">QUICK CALCULATOR</p>
+          <h2 id="quickCalcTitle">Check any protein source</h2>
+          <p class="quick-calc-subtitle">Estimate cost per gram for anything (like chicken breast or a new tub) without adding it to the table.</p>
+        </div>
+        <button class="quick-calc-clear" id="calcClear" type="button" hidden>Clear</button>
+      </div>
+      <div class="quick-calc-body">
+        <div class="quick-calc-inputs">
+          <label class="calc-field" for="calcProtein">
+            <span class="calc-label">Total protein (g)</span>
+            <span class="calc-input-wrap">
+              <input id="calcProtein" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 100">
+              <span class="calc-unit" aria-hidden="true">g</span>
+            </span>
+          </label>
+          <label class="calc-field" for="calcPrice">
+            <span class="calc-label">Total price ($)</span>
+            <span class="calc-input-wrap">
+              <span class="calc-prefix" aria-hidden="true">$</span>
+              <input id="calcPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 12.99">
+            </span>
+          </label>
+          <label class="calc-field" for="calcPills">
+            <span class="calc-label">Total lactase pills <span class="calc-optional">(optional)</span></span>
+            <span class="calc-input-wrap">
+              <input id="calcPills" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+              <span class="calc-unit" aria-hidden="true">pills</span>
+            </span>
+          </label>
+        </div>
+        <div class="quick-calc-results" aria-live="polite">
+          <div class="calc-result-card">
+            <span class="summary-label">WITHOUT LACTASE</span>
+            <strong id="calcBaseValue">—</strong>
+            <span id="calcBaseVsBest" class="calc-delta">Enter protein and price</span>
+          </div>
+          <div class="calc-result-card calc-result-adjusted">
+            <span class="summary-label">WITH LACTASE</span>
+            <strong id="calcAdjustedValue">—</strong>
+            <span id="calcAdjustedVsBest" class="calc-delta">Uses pill price above</span>
+            <span id="calcLactaseDetail" class="calc-detail"></span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="comparison-panel" aria-labelledby="comparisonTitle">
