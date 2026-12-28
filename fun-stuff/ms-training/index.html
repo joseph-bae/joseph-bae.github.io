@@ -133,12 +133,13 @@
       </div>
       <div class="result-explainer" id="resultExplainer">Complete the required session values to calculate rates. A session can cross midnight.</div>
 
-      <div class="history-actions"><button class="secondary-button" id="saveSession" type="button" disabled>Save to history</button><button class="text-button" id="newSession" type="button">New session</button><button class="text-button" id="exportHistory" type="button">Export history</button></div>
+      <div class="history-actions"><button class="secondary-button" id="saveSession" type="button" disabled>Save to history</button><button class="text-button" id="newSession" type="button">New session</button><button class="text-button" id="exportHistory" type="button">Export history</button><button class="text-button" id="importHistory" type="button">Import history</button><input id="importHistoryInput" type="file" accept=".csv,text/csv" hidden></div>
     </section>
 
     <section class="panel history-panel" aria-labelledby="historyHeading">
       <div class="section-heading"><div><p class="eyebrow">LOCAL ARCHIVE</p><h2 id="historyHeading">Session history</h2></div><span class="history-count" id="historyCount">0 saved</span></div>
-      <p class="section-copy">History is stored only in this browser. Export a backup if you want to keep it elsewhere.</p>
+      <p class="section-copy">History is stored only in this browser. Export a CSV backup or import one from another browser.</p>
+      <div id="historyStatus" class="history-status" role="status" aria-live="polite" hidden></div>
       <div id="historyList" class="history-list"><div class="history-empty">Saved sessions will appear here.</div></div>
     </section>
 

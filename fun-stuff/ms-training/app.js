@@ -32,6 +32,9 @@
     adjustedRate: byId("adjustedRate"),
     explainer: byId("resultExplainer"),
     saveSession: byId("saveSession"),
+    importHistory: byId("importHistory"),
+    importHistoryInput: byId("importHistoryInput"),
+    historyStatus: byId("historyStatus"),
     historyCount: byId("historyCount"),
     historyList: byId("historyList")
   };
@@ -360,7 +363,16 @@
   }
 
   function dateLabel(value) {
-    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    const parsed = new Date(value);
+    if (!Number.isFinite(parsed.getTime())) return String(value || "Unknown date");
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(parsed);
+  }
+
+  function showHistoryStatus(message, isError = false) {
+    if (!elements.historyStatus) return;
+    elements.historyStatus.textContent = message;
+    elements.historyStatus.classList.toggle("is-error", isError);
+    elements.historyStatus.hidden = !message;
   }
 
   function historyMetric(label, value) {
@@ -380,10 +392,10 @@
     elements.endTime.value = session.endTime;
     elements.startLevel.value = String(session.startLevel);
     elements.endLevel.value = String(session.endLevel);
-    elements.startExp.value = String(session.startExp);
-    elements.endExp.value = String(session.endExp);
-    elements.startMesos.value = String(session.startMesos);
-    elements.endMesos.value = String(session.endMesos);
+    elements.startExp.value = session.startExp === null || session.startExp === undefined ? "" : String(session.startExp);
+    elements.endExp.value = session.endExp === null || session.endExp === undefined ? "" : String(session.endExp);
+    elements.startMesos.value = session.startMesos === null || session.startMesos === undefined ? "" : String(session.startMesos);
+    elements.endMesos.value = session.endMesos === null || session.endMesos === undefined ? "" : String(session.endMesos);
     elements.potionRows.replaceChildren();
     if (Array.isArray(session.potions)) session.potions.forEach((potion) => addPotionRow(potion));
     else {
@@ -450,7 +462,12 @@
       elements.explainer.textContent = "There are no saved sessions to export yet.";
       return;
     }
-    const headings = ["Saved at", "Map", "Start", "End", "Duration hours", "Start level", "End level", "EXP gained", "EXP per hour", "Raw meso change", "ETC NPC value", "Potion cost", "Adjusted mesos", "Adjusted mesos per hour", "Potion net use", "ETC items"];
+    const headings = [
+      "Saved at", "Map", "Start", "End", "Duration hours", "Start level", "End level",
+      "EXP gained", "EXP per hour", "Raw meso change", "ETC NPC value", "Potion cost",
+      "Adjusted mesos", "Adjusted mesos per hour", "Potion net use", "ETC items",
+      "Start EXP", "End EXP", "Start mesos", "End mesos", "Potion details"
+    ];
     const csvCell = (value, userText = false) => {
       let text = String(value ?? "");
       // Prevent spreadsheet apps from treating user-entered text as a formula.
@@ -462,8 +479,16 @@
     state.history.forEach((session) => {
       const etc = (session.drops || []).map((item) => `${item.name} x${item.quantity} @ ${item.npcPrice ?? "?"}`).join("; ");
       const potionUse = (session.potions || []).map((item) => `${item.name}: ${item.used}`).join("; ");
-      const values = [session.savedAt, session.map, session.startTime, session.endTime, session.elapsedHours, session.startLevel, session.endLevel, session.expGained, session.expPerHour, session.rawMeso, session.etcValue, session.potionCost, session.adjusted, session.adjustedPerHour, potionUse, etc];
-      const userTextFields = new Set([1, 14, 15]);
+      const potionDetails = (session.potions || []).map((item) => `${item.name} (${item.start ?? 0}→${item.end ?? 0} @ ${item.price ?? "?"})`).join("; ");
+      const values = [
+        session.savedAt, session.map, session.startTime, session.endTime, session.elapsedHours,
+        session.startLevel, session.endLevel, session.expGained, session.expPerHour,
+        session.rawMeso, session.etcValue, session.potionCost, session.adjusted,
+        session.adjustedPerHour, potionUse, etc,
+        session.startExp ?? "", session.endExp ?? "", session.startMesos ?? "", session.endMesos ?? "",
+        potionDetails
+      ];
+      const userTextFields = new Set([1, 14, 15, 20]);
       lines.push(values.map((value, index) => csvCell(value, userTextFields.has(index))).join(","));
     });
     const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
@@ -473,6 +498,245 @@
     anchor.download = "maple-grind-session-history.csv";
     anchor.click();
     URL.revokeObjectURL(url);
+  }
+
+  function parseCsv(text) {
+    const clean = text.replace(/^\uFEFF/, "");
+    const rows = [];
+    let row = [];
+    let cell = "";
+    let inQuotes = false;
+
+    for (let i = 0; i < clean.length; i += 1) {
+      const ch = clean[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (clean[i + 1] === '"') {
+            cell += '"';
+            i += 1;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          cell += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(cell);
+        cell = "";
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && clean[i + 1] === "\n") i += 1;
+        row.push(cell);
+        cell = "";
+        if (row.some((value) => value !== "")) rows.push(row);
+        row = [];
+      } else {
+        cell += ch;
+      }
+    }
+    row.push(cell);
+    if (row.some((value) => value !== "")) rows.push(row);
+    return rows;
+  }
+
+  function stripFormulaGuard(text) {
+    const value = String(text ?? "");
+    if (value.startsWith("\t") && /^[\s\u0000-\u001f]*[=+\-@＝＋－＠\t\r\n]/u.test(value.slice(1))) {
+      return value.slice(1);
+    }
+    return value;
+  }
+
+  function parseEtcList(raw) {
+    const text = stripFormulaGuard(raw).trim();
+    if (!text) return [];
+    return text.split(";").map((part) => part.trim()).filter(Boolean).map((entry) => {
+      const match = entry.match(/^(.*?)\s+x(-?\d+(?:\.\d+)?)\s*@\s*(\?|-?\d+(?:\.\d+)?)$/);
+      if (!match) return { name: entry, quantity: 0, npcPrice: null, sourceUrl: "" };
+      return {
+        name: match[1].trim(),
+        quantity: Number(match[2]),
+        npcPrice: match[3] === "?" ? null : Number(match[3]),
+        sourceUrl: ""
+      };
+    });
+  }
+
+  function parsePotionDetails(raw) {
+    const text = stripFormulaGuard(raw).trim();
+    if (!text) return [];
+    return text.split(";").map((part) => part.trim()).filter(Boolean).map((entry) => {
+      const match = entry.match(/^(.*)\s*\((-?\d+(?:\.\d+)?)\s*→\s*(-?\d+(?:\.\d+)?)\s*@\s*(\?|-?\d+(?:\.\d+)?)\)$/);
+      if (!match) return null;
+      const start = Number(match[2]);
+      const end = Number(match[3]);
+      return {
+        name: match[1].trim(),
+        start,
+        end,
+        used: start - end,
+        price: match[4] === "?" ? null : Number(match[4])
+      };
+    }).filter(Boolean);
+  }
+
+  function parsePotionSummary(raw) {
+    const text = stripFormulaGuard(raw).trim();
+    if (!text) return [];
+    return text.split(";").map((part) => part.trim()).filter(Boolean).map((entry) => {
+      const sep = entry.lastIndexOf(":");
+      if (sep === -1) return null;
+      const name = entry.slice(0, sep).trim();
+      const used = numeric(entry.slice(sep + 1));
+      if (!name || used === null) return null;
+      const known = potionPrice(name);
+      return {
+        name,
+        used,
+        start: used >= 0 ? used : 0,
+        end: used >= 0 ? 0 : Math.abs(used),
+        price: known ? known.npcBuyPrice : null
+      };
+    }).filter(Boolean);
+  }
+
+  function sessionFingerprint(session) {
+    return [
+      String(session.savedAt || "").trim(),
+      String(session.map || "").trim(),
+      String(session.startTime || "").trim(),
+      String(session.endTime || "").trim()
+    ].join("|");
+  }
+
+  function rowToSession(row, colIndex) {
+    const get = (name) => {
+      const idx = colIndex.get(name.toLowerCase());
+      return idx === undefined ? "" : (row[idx] ?? "");
+    };
+    const startTime = get("Start").trim();
+    const endTime = get("End").trim();
+    const map = stripFormulaGuard(get("Map")).trim() || "Imported run";
+    if (!startTime || !endTime) return null;
+
+    const startMs = new Date(startTime).getTime();
+    const endMs = new Date(endTime).getTime();
+    let elapsedHours = numeric(get("Duration hours"));
+    if (elapsedHours === null && Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs) {
+      elapsedHours = (endMs - startMs) / 3600000;
+    }
+    if (elapsedHours === null || elapsedHours <= 0) return null;
+
+    const startLevel = numeric(get("Start level")) ?? 1;
+    const endLevel = numeric(get("End level")) ?? startLevel;
+    const expGained = numeric(get("EXP gained")) ?? 0;
+    const expPerHour = numeric(get("EXP per hour")) ?? (expGained / elapsedHours);
+    const rawMeso = numeric(get("Raw meso change")) ?? 0;
+    const etcValue = numeric(get("ETC NPC value")) ?? 0;
+    const potionCost = numeric(get("Potion cost")) ?? 0;
+    const adjusted = numeric(get("Adjusted mesos")) ?? (rawMeso + etcValue - potionCost);
+    const adjustedPerHour = numeric(get("Adjusted mesos per hour")) ?? (adjusted / elapsedHours);
+    const savedAt = get("Saved at").trim() || new Date(Number.isFinite(endMs) ? endMs : Date.now()).toISOString();
+
+    const detailedPotions = parsePotionDetails(get("Potion details"));
+    const potions = detailedPotions.length ? detailedPotions : parsePotionSummary(get("Potion net use"));
+    const drops = parseEtcList(get("ETC items"));
+
+    const startExp = numeric(get("Start EXP"));
+    const endExp = numeric(get("End EXP"));
+    const startMesos = numeric(get("Start mesos"));
+    const endMesos = numeric(get("End mesos"));
+
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      savedAt,
+      map,
+      startTime,
+      endTime,
+      startLevel,
+      endLevel,
+      startExp,
+      endExp,
+      expGained,
+      elapsedHours,
+      startMesos,
+      endMesos,
+      rawMeso,
+      potions,
+      potionCost,
+      etcValue,
+      adjusted,
+      expPerHour,
+      adjustedPerHour,
+      drops
+    };
+  }
+
+  function importHistoryFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const rows = parseCsv(String(reader.result || ""));
+        if (rows.length < 2) {
+          showHistoryStatus("No session rows found in that CSV file.", true);
+          return;
+        }
+        const headers = rows[0].map((header) => header.trim().toLowerCase());
+        const colIndex = new Map(headers.map((header, idx) => [header, idx]));
+        if (!colIndex.has("map") || !colIndex.has("start") || !colIndex.has("end")) {
+          showHistoryStatus("That file does not match the MS Training history CSV format (missing Map, Start, or End columns).", true);
+          return;
+        }
+
+        const existingKeys = new Set(state.history.map(sessionFingerprint));
+        let added = 0;
+        let skipped = 0;
+        let invalid = 0;
+
+        rows.slice(1).forEach((row) => {
+          const session = rowToSession(row, colIndex);
+          if (!session) {
+            invalid += 1;
+            return;
+          }
+          const key = sessionFingerprint(session);
+          if (existingKeys.has(key)) {
+            skipped += 1;
+            return;
+          }
+          existingKeys.add(key);
+          addCustomDropFacts(session);
+          state.history.push(session);
+          added += 1;
+        });
+
+        state.history.sort((a, b) => {
+          const timeA = new Date(a.savedAt || a.endTime || a.startTime).getTime() || 0;
+          const timeB = new Date(b.savedAt || b.endTime || b.startTime).getTime() || 0;
+          return timeB - timeA;
+        });
+
+        const persisted = added > 0 ? persist() : true;
+        renderHistory();
+
+        const parts = [`Imported ${added} session${added === 1 ? "" : "s"}`];
+        if (skipped) parts.push(`${skipped} duplicate${skipped === 1 ? "" : "s"} skipped`);
+        if (invalid) parts.push(`${invalid} invalid row${invalid === 1 ? "" : "s"} skipped`);
+        let message = `${parts.join(", ")}.`;
+        if (!persisted) message += " Browser storage is full or unavailable.";
+        showHistoryStatus(message, !persisted || (added === 0 && invalid > 0));
+        elements.explainer.textContent = message;
+      } catch (error) {
+        console.warn("Could not import session history CSV.", error);
+        showHistoryStatus("Could not read that CSV file. Make sure it is a valid MS Training export.", true);
+      }
+    };
+    reader.onerror = () => {
+      showHistoryStatus("Failed to read the selected file.", true);
+    };
+    reader.readAsText(file, "utf-8");
   }
 
   function newSession() {
@@ -502,6 +766,12 @@
   elements.saveSession.addEventListener("click", saveSession);
   byId("newSession").addEventListener("click", newSession);
   byId("exportHistory").addEventListener("click", exportHistory);
+  elements.importHistory.addEventListener("click", () => elements.importHistoryInput.click());
+  elements.importHistoryInput.addEventListener("change", (event) => {
+    const file = event.target.files && event.target.files[0];
+    importHistoryFile(file);
+    event.target.value = "";
+  });
   byId("addPotion").addEventListener("click", () => addPotionRow());
 
   readState();
