@@ -145,12 +145,13 @@ button.annual-day.has-workout:hover{background:var(--cardinal-dark)}
 .weekly-athlete-meta span{color:#9a9292;font-size:10px}
 .weekly-cell-wrap{display:flex;padding:8px;border-left:1px solid #f3f0ef}
 .weekly-cell-wrap.is-today{background:#fffaf9}
-.weekly-day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:58px;padding:6px 4px;border:1px solid transparent;border-radius:4px;background:#f7f6f4;color:#b2abaa;font-size:10px;transition:background .15s,border-color .15s,transform .12s}
+.weekly-day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:66px;padding:6px 4px;border:1px solid transparent;border-radius:4px;background:#f7f6f4;color:#b2abaa;font-size:10px;transition:background .15s,border-color .15s,transform .12s}
 .weekly-day-cell:hover{border-color:var(--gold);background:#fbf7ef;color:#716b6c}
 .weekly-day-cell.has-workout{background:var(--cardinal);color:#fff}
 .weekly-day-cell.has-workout:hover{background:var(--cardinal-dark);border-color:var(--gold);color:#fff}
 .weekly-day-cell strong{font-family:var(--display);font-size:14px;line-height:1;font-weight:700}
 .weekly-day-cell span{font-size:8px;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.weekly-day-volume{margin-top:2px;font-style:normal;font-size:9px;font-weight:600;line-height:1.1;opacity:.92;white-space:nowrap}
 .weekly-day-cell.is-selected{box-shadow:inset 0 0 0 2px var(--gold)}
 .weekly-summary-row{background:#fbfaf9}
 .weekly-summary-label{display:flex;align-items:center;padding:10px 16px;color:#8c8586;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}

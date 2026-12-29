@@ -322,11 +322,14 @@
       let weekDays=0;
       const cells=days.map((d,i)=>{
         const dk=keyFor(d);
-        const count=(index.get(dk)||[]).length;
+        const dayRows=index.get(dk)||[];
+        const count=dayRows.length;
+        const volume=dayRows.reduce((sum,row)=>sum+(row.volume||0),0);
         if(count){weekDays++;dayTotals[i]++;}
         const classes=['weekly-day-cell',count?'has-workout':'',selectedDate===dk&&profileKey===activeProfileKey?'is-selected':''].filter(Boolean).join(' ');
-        const label=`${info.name} — ${longDate(d)}${count?`, ${count} ${count===1?'workout entry':'workout entries'}`:', rest day'}`;
-        const inner=count?`<strong>${count}</strong><span>${count===1?'entry':'entries'}</span>`:`<span>—</span>`;
+        const volumeText=volume?`, ${compact(volume)} lb`:'';
+        const label=`${info.name} — ${longDate(d)}${count?`, ${count} ${count===1?'workout entry':'workout entries'}${volumeText}`:', rest day'}`;
+        const inner=count?`<strong>${count}</strong><span>${count===1?'entry':'entries'}</span>${volume?`<em class="weekly-day-volume">${compact(volume)} lb</em>`:''}`:`<span>—</span>`;
         return `<div class="weekly-cell-wrap${dk===todayKey?' is-today':''}"><button class="${classes}" type="button" data-weekly-profile="${escapeHTML(profileKey)}" data-weekly-date="${dk}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${inner}</button></div>`;
       }).join('');
       return `<div class="weekly-row weekly-profile-row${profileKey===activeProfileKey?' is-active':''}"><div class="weekly-athlete-cell"><span class="profile-initial">${escapeHTML(info.initial)}</span><div class="weekly-athlete-meta"><strong>${escapeHTML(info.name)}</strong><span>${weekDays} of 7 ${weekDays===1?'day':'days'}</span></div></div>${cells}</div>`;
