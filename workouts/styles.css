@@ -122,3 +122,39 @@ button.annual-day.has-workout:hover{background:var(--cardinal-dark)}
 .monthly-wrap-note{margin:10px 0 0;color:#a19a9b;font-size:9px}
 @media(max-width:1050px){.monthly-wrap-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.monthly-wrap-card{padding:15px}.monthly-wrap-heading{align-items:flex-start;flex-direction:column}.monthly-wrap-controls{width:100%}.monthly-wrap-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.monthly-wrap-stat{min-height:88px;padding:11px}.monthly-wrap-stat strong{font-size:15px;margin-top:10px}}
+.weekly-heading{align-items:center}
+.weekly-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.weekly-controls strong{min-width:155px;text-align:center;font-family:var(--display);font-size:15px;letter-spacing:-.02em}
+.weekly-controls .today-button{margin-right:0}
+.weekly-board{overflow-x:auto;border:1px solid var(--line);background:#fff}
+.weekly-grid{min-width:560px}
+.weekly-row{display:grid;grid-template-columns:minmax(150px,1.15fr) repeat(7,minmax(56px,1fr));align-items:stretch;border-bottom:1px solid var(--line)}
+.weekly-row:last-child{border-bottom:0}
+.weekly-header{background:#fbfaf9}
+.weekly-header-label{display:flex;align-items:center;padding:11px 16px;color:#a0999a;font-size:8px;font-weight:700;letter-spacing:.14em}
+.weekly-day-head{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 6px;border-left:1px solid #f3f0ef;color:#a0999a;font-size:8px;font-weight:700;letter-spacing:.12em}
+.weekly-day-head b{font-family:var(--display);font-size:13px;font-weight:700;color:#5f595a;letter-spacing:-.02em}
+.weekly-day-head.is-today{background:#fff8f8}
+.weekly-day-head.is-today>span{color:var(--cardinal)}
+.weekly-day-head.is-today b{display:grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:999px;background:var(--cardinal);color:#fff}
+.weekly-profile-row.is-active .weekly-athlete-cell{background:#fffaf9}
+.weekly-athlete-cell{display:flex;align-items:center;gap:11px;min-width:0;padding:14px 16px}
+.weekly-athlete-cell .profile-initial{width:30px;height:30px;flex-shrink:0;font-size:11px}
+.weekly-athlete-meta{display:flex;flex-direction:column;min-width:0;gap:2px}
+.weekly-athlete-meta strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:13px;letter-spacing:-.02em;color:var(--ink)}
+.weekly-athlete-meta span{color:#9a9292;font-size:10px}
+.weekly-cell-wrap{display:flex;padding:8px;border-left:1px solid #f3f0ef}
+.weekly-cell-wrap.is-today{background:#fffaf9}
+.weekly-day-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:58px;padding:6px 4px;border:1px solid transparent;border-radius:4px;background:#f7f6f4;color:#b2abaa;font-size:10px;transition:background .15s,border-color .15s,transform .12s}
+.weekly-day-cell:hover{border-color:var(--gold);background:#fbf7ef;color:#716b6c}
+.weekly-day-cell.has-workout{background:var(--cardinal);color:#fff}
+.weekly-day-cell.has-workout:hover{background:var(--cardinal-dark);border-color:var(--gold);color:#fff}
+.weekly-day-cell strong{font-family:var(--display);font-size:14px;line-height:1;font-weight:700}
+.weekly-day-cell span{font-size:8px;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+.weekly-day-cell.is-selected{box-shadow:inset 0 0 0 2px var(--gold)}
+.weekly-summary-row{background:#fbfaf9}
+.weekly-summary-label{display:flex;align-items:center;padding:10px 16px;color:#8c8586;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.weekly-summary-cell{display:flex;align-items:center;justify-content:center;padding:10px 6px;border-left:1px solid #f3f0ef;color:#716b6c;font-size:10px;font-weight:600}
+.weekly-summary-cell.is-today{background:#fff8f8}
+.weekly-summary-cell.has-all{color:var(--cardinal);font-weight:700}
+@media(max-width:760px){.weekly-heading{align-items:stretch}.weekly-controls{justify-content:flex-start}.weekly-controls strong{min-width:0;flex:1;font-size:13px}.weekly-legend .calendar-hint{display:none}.view-tabs{overflow-x:auto;flex-wrap:nowrap}.view-tab{white-space:nowrap}}

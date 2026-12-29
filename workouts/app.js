@@ -4,8 +4,15 @@
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const SET_COLORS = ['#85001c','#c99c4b','#ad3548','#e1c381','#651123','#b98031','#d5787d','#9d7a3e','#822e45','#d3a957','#b75461','#b6a174','#692637','#c18952','#d39599','#d7c9ab'];
   const $ = (id) => document.getElementById(id);
+  function startOfWeek(date) {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const offset = (start.getDay() + 6) % 7;
+    start.setDate(start.getDate() - offset);
+    return start;
+  }
   const today = new Date(); today.setHours(0,0,0,0);
   let shownMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  let weeklyStart = startOfWeek(today);
   let annualYear = today.getFullYear();
   let recapMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   let selectedDate = '';
@@ -136,7 +143,8 @@
   let activeProfileKey=profileEntries.athlete1 ? 'athlete1' : Object.keys(profileEntries)[0];
   let entries=profileEntries[activeProfileKey]||[];
   function buildDateIndex(rows){const index=new Map();for(const row of rows){if(!index.has(row.dateKey))index.set(row.dateKey,[]);index.get(row.dateKey).push(row)}return index}
-  let byDate=buildDateIndex(entries);
+  const profileByDate=Object.fromEntries(PROFILE_KEYS.map((key)=>[key,buildDateIndex(profileEntries[key]||[])]));
+  let byDate=profileByDate[activeProfileKey]||buildDateIndex(entries);
   const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
   const longDate = (date) => new Intl.DateTimeFormat('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' }).format(date);
   const shortDate = (date) => new Intl.DateTimeFormat('en-US', { month:'short', day:'numeric' }).format(date);
@@ -175,6 +183,7 @@
     }
     Object.assign(profileEntries,preparedProfiles);
     for(const key of PROFILE_KEYS){
+      profileByDate[key]=buildDateIndex(preparedProfiles[key]||[]);
       profileNames[key]=String(newNames[key]||`Athlete ${key.slice(-1)}`);
       PROFILE_INFO[key]={name:profileNames[key],initial:Array.from(profileNames[key])[0]||'?'};
     }
@@ -183,10 +192,11 @@
     window.WORKOUT_DATA_UPDATED_AT=updatedAt;
     updateProfileLabels();
     entries=profileEntries[activeProfileKey]||[];
-    byDate=buildDateIndex(entries);
+    byDate=profileByDate[activeProfileKey]||buildDateIndex(entries);
     renderCalendar();
     if(selectedDate)renderDay(selectedDate);
     if(activeView==='log')renderLog();
+    if(activeView==='weekly')renderWeeklyCompare();
     if(activeView==='annual')renderAnnualOverview();
     if(activeView==='stats')renderProfileStats();
     if(activeView==='leaderboard')renderLeaderboard();
@@ -283,6 +293,51 @@
       ['Standout session',standoutDate?shortDate(standoutDate):'—',standout?`${compact(standout[1])} lb tracked volume`:'no calculable session volume']
     ];
     $('monthlyRecapStats').innerHTML=cards.map(([label,value,note])=>`<article class="monthly-wrap-stat"><span class="metric-label">${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong><span>${escapeHTML(note)}</span></article>`).join('');
+  }
+
+  function renderWeeklyCompare() {
+    const dayNames=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+    const days=Array.from({length:7},(_,i)=>{
+      const d=new Date(weeklyStart);
+      d.setDate(weeklyStart.getDate()+i);
+      return d;
+    });
+    const first=days[0],last=days[6];
+    const startLabel=shortDate(first);
+    const endLabel=first.getMonth()===last.getMonth()
+      ? `${last.getDate()}, ${last.getFullYear()}`
+      : `${shortDate(last)}, ${last.getFullYear()}`;
+    $('weeklyRangeTitle').textContent=first.getFullYear()!==last.getFullYear()
+      ? `${startLabel}, ${first.getFullYear()} – ${endLabel}`
+      : `${startLabel} – ${endLabel}`;
+    const todayKey=keyFor(today);
+    const headerCells=days.map((d,i)=>{
+      const dk=keyFor(d);
+      return `<div class="weekly-day-head${dk===todayKey?' is-today':''}"><span>${dayNames[i]}</span><b>${d.getDate()}</b></div>`;
+    }).join('');
+    const dayTotals=days.map(()=>0);
+    const profileRows=PROFILE_KEYS.map((profileKey)=>{
+      const info=PROFILE_INFO[profileKey]||{name:`Athlete ${profileKey.slice(-1)}`,initial:'?'};
+      const index=profileByDate[profileKey]||new Map();
+      let weekDays=0;
+      const cells=days.map((d,i)=>{
+        const dk=keyFor(d);
+        const count=(index.get(dk)||[]).length;
+        if(count){weekDays++;dayTotals[i]++;}
+        const classes=['weekly-day-cell',count?'has-workout':'',selectedDate===dk&&profileKey===activeProfileKey?'is-selected':''].filter(Boolean).join(' ');
+        const label=`${info.name} — ${longDate(d)}${count?`, ${count} ${count===1?'workout entry':'workout entries'}`:', rest day'}`;
+        const inner=count?`<strong>${count}</strong><span>${count===1?'entry':'entries'}</span>`:`<span>—</span>`;
+        return `<div class="weekly-cell-wrap${dk===todayKey?' is-today':''}"><button class="${classes}" type="button" data-weekly-profile="${escapeHTML(profileKey)}" data-weekly-date="${dk}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}">${inner}</button></div>`;
+      }).join('');
+      return `<div class="weekly-row weekly-profile-row${profileKey===activeProfileKey?' is-active':''}"><div class="weekly-athlete-cell"><span class="profile-initial">${escapeHTML(info.initial)}</span><div class="weekly-athlete-meta"><strong>${escapeHTML(info.name)}</strong><span>${weekDays} of 7 ${weekDays===1?'day':'days'}</span></div></div>${cells}</div>`;
+    }).join('');
+    const summaryCells=days.map((d,i)=>{
+      const dk=keyFor(d);
+      const count=dayTotals[i];
+      const classes=['weekly-summary-cell',dk===todayKey?'is-today':'',count===PROFILE_KEYS.length?'has-all':''].filter(Boolean).join(' ');
+      return `<div class="${classes}">${count}/${PROFILE_KEYS.length}</div>`;
+    }).join('');
+    $('weeklyBoard').innerHTML=`<div class="weekly-grid"><div class="weekly-row weekly-header"><div class="weekly-header-label">ATHLETE</div>${headerCells}</div>${profileRows}<div class="weekly-row weekly-summary-row"><div class="weekly-summary-label">ACTIVE</div>${summaryCells}</div></div>`;
   }
 
   function renderAnnualOverview() {
@@ -415,12 +470,13 @@
   }
 
   function setView(view) {
-    if(!['calendar','annual','log','stats','leaderboard'].includes(view))return;
+    if(!['calendar','weekly','annual','log','stats','leaderboard'].includes(view))return;
     activeView=view;
     document.querySelectorAll('[data-page-view]').forEach(page=>{page.hidden=page.dataset.pageView!==view;});
     $('calendarOverview').hidden=view!=='calendar';
     document.querySelectorAll('[data-view]').forEach(tab=>tab.classList.toggle('active',tab.dataset.view===view));
     if(view==='log')renderLog();
+    if(view==='weekly')renderWeeklyCompare();
     if(view==='annual')renderAnnualOverview();
     if(view==='stats')renderProfileStats();
     if(view==='leaderboard')renderLeaderboard();
@@ -484,13 +540,14 @@
     if (!profileEntries[profileKey] || !PROFILE_INFO[profileKey]) return;
     activeProfileKey=profileKey;
     entries=profileEntries[profileKey];
-    byDate=buildDateIndex(entries);
+    byDate=profileByDate[profileKey]||buildDateIndex(entries);
     updateProfileLabels();
     $('profileMenu').querySelectorAll('[data-profile]').forEach((option)=>option.classList.toggle('active',option.dataset.profile===profileKey));
     closeProfileMenu();
     renderCalendar();
     if (selectedDate) renderDay(selectedDate);
     if(activeView==='log')renderLog();
+    if(activeView==='weekly')renderWeeklyCompare();
     if(activeView==='annual')renderAnnualOverview();
     if(activeView==='stats')renderProfileStats();
     if(activeView==='leaderboard')renderLeaderboard();
@@ -626,6 +683,10 @@
   $('recapPrevMonth').addEventListener('click',()=>{recapMonth=new Date(recapMonth.getFullYear(),recapMonth.getMonth()-1,1);renderMonthlyRecap()});
   $('recapNextMonth').addEventListener('click',()=>{recapMonth=new Date(recapMonth.getFullYear(),recapMonth.getMonth()+1,1);renderMonthlyRecap()});
   $('recapThisMonth').addEventListener('click',()=>{recapMonth=new Date(today.getFullYear(),today.getMonth(),1);renderMonthlyRecap()});
+  $('prevWeek').addEventListener('click',()=>{weeklyStart=new Date(weeklyStart.getFullYear(),weeklyStart.getMonth(),weeklyStart.getDate()-7);renderWeeklyCompare()});
+  $('nextWeek').addEventListener('click',()=>{weeklyStart=new Date(weeklyStart.getFullYear(),weeklyStart.getMonth(),weeklyStart.getDate()+7);renderWeeklyCompare()});
+  $('currentWeek').addEventListener('click',()=>{weeklyStart=startOfWeek(today);renderWeeklyCompare()});
+  $('weeklyBoard').addEventListener('click',(event)=>{const button=event.target.closest('[data-weekly-date]');if(!button)return;const dateKey=button.dataset.weeklyDate;const profileKey=button.dataset.weeklyProfile;const [year,month]=dateKey.split('-').map(Number);shownMonth=new Date(year,month-1,1);if(profileKey&&profileKey!==activeProfileKey)changeProfile(profileKey);setView('calendar');renderDay(dateKey)});
   $('prevYear').addEventListener('click',()=>{annualYear--;renderAnnualOverview()});
   $('nextYear').addEventListener('click',()=>{annualYear++;renderAnnualOverview()});
   $('currentYear').addEventListener('click',()=>{annualYear=today.getFullYear();renderAnnualOverview()});
