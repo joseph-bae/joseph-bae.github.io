@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#242e32">
+  <title>Top-Down Forecast — Route Weather</title>
+  <link rel="stylesheet" href="../../assets/css/blog.css">
+  <link rel="stylesheet" href="../../assets/css/nav.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../images/favicon/favicon-32x32.png">
+  <script src="../../assets/js/nav.js" defer></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <nav class="topnav" id="myTopnav" aria-label="Main navigation">
+    <a href="../../index.html">Home</a>
+    <a href="../../pubs.html">Publications</a>
+    <a href="../../blog.html">Blog</a>
+    <a href="../../resume.html">Resume</a>
+    <div class="dropdown">
+      <button class="dropdown-toggle" type="button" aria-haspopup="true" aria-expanded="false">Personal Projects <span aria-hidden="true">&#9662;</span></button>
+      <div class="dropdown-menu">
+        <a href="../bolo-bao/index.html">Bolo Bao Rankings</a>
+        <a href="../protein-powder/index.html">Protein Cost Calculator</a>
+        <a href="../ms-training/index.html">MS Training</a>
+        <a class="active" href="index.html" aria-current="page">Top-Down Forecast</a>
+        <a href="../../workouts/index.html">Workout Tracker</a>
+      </div>
+    </div>
+    <a href="javascript:void(0);" class="icon" onclick="myFunction()" aria-label="Toggle navigation"><i class="fa fa-bars"></i></a>
+  </nav>
+
+  <main class="rw-page">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">ROUTE WEATHER PROTOTYPE</p>
+        <h1>Top-Down <span>Forecast</span></h1>
+        <p class="intro">Check rain probability, temperature, and wind along your driving route at the exact time you'll pass through each stretch.</p>
+      </div>
+      <div class="source-tools">
+        <span class="engine-badge" id="engineBadge" title="Routing provider in use">
+          <span class="engine-dot"></span>
+          <span id="engineBadgeText">Routing: OSRM fallback</span>
+        </span>
+      </div>
+    </header>
+
+    <section class="controls-card" aria-label="Route inputs">
+      <form id="routeForm" class="route-form" autocomplete="off">
+        <div class="address-row">
+          <div class="field-group autocomplete-wrap">
+            <label for="startInput">Start</label>
+            <div class="input-with-action">
+              <input id="startInput" type="text" placeholder="Address, city, or landmark" required>
+              <button type="button" id="locateBtn" class="icon-btn" title="Use my current location" aria-label="Use my current location">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"></circle>
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                </svg>
+              </button>
+            </div>
+            <ul id="startSuggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+
+          <button type="button" id="swapBtn" class="swap-btn" title="Swap start and destination" aria-label="Swap start and destination">
+            ⇄
+          </button>
+
+          <div class="field-group autocomplete-wrap">
+            <label for="endInput">Destination</label>
+            <input id="endInput" type="text" placeholder="Address, city, or landmark" required>
+            <ul id="endSuggestions" class="suggestions" role="listbox" hidden></ul>
+          </div>
+
+          <button type="submit" id="checkBtn" class="primary-btn">Check Route</button>
+        </div>
+
+        <div class="meta-row">
+          <div class="presets">
+            <span class="presets-label">Try:</span>
+            <button type="button" class="preset-chip" data-start="Los Angeles, CA" data-end="Santa Barbara, CA">LA → Santa Barbara</button>
+            <button type="button" class="preset-chip" data-start="San Francisco, CA" data-end="Big Sur, CA">SF → Big Sur</button>
+            <button type="button" class="preset-chip" data-start="Seattle, WA" data-end="Portland, OR">Seattle → Portland</button>
+          </div>
+
+          <details class="ors-settings">
+            <summary>OpenRouteService API key <span id="orsKeyState" class="key-pill">optional</span></summary>
+            <div class="ors-panel">
+              <p>Paste a free <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener noreferrer">OpenRouteService</a> API key to use ORS for routing. Stored only in this browser. Without a key, routes fall back to the public OSRM server.</p>
+              <div class="ors-input-row">
+                <input id="orsKeyInput" type="password" placeholder="eyJvcmciOiI..." spellcheck="false" autocomplete="off">
+                <button type="button" id="saveOrsKeyBtn" class="secondary-btn">Save</button>
+                <button type="button" id="clearOrsKeyBtn" class="ghost-btn">Clear</button>
+              </div>
+            </div>
+          </details>
+        </div>
+      </form>
+
+      <div id="statusBar" class="status-bar" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="verdictSection" class="verdict-section" aria-live="polite" hidden>
+      <article id="verdictBanner" class="verdict-banner verdict-dry">
+        <div class="verdict-main">
+          <span class="verdict-icon" id="verdictIcon" aria-hidden="true">☀️</span>
+          <div>
+            <p class="verdict-eyebrow" id="verdictEyebrow">CONVERTIBLE VERDICT</p>
+            <h2 id="verdictTitle">Top Down</h2>
+            <p id="verdictDetail" class="verdict-detail">Dry skies expected along the entire route.</p>
+          </div>
+        </div>
+        <div class="verdict-stats">
+          <div class="stat">
+            <span class="stat-label">DISTANCE / TIME</span>
+            <strong id="statTrip">—</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">MAX RAIN</span>
+            <strong id="statRain">—</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">TEMP RANGE</span>
+            <strong id="statTemp">—</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">PEAK WIND</span>
+            <strong id="statWind">—</strong>
+          </div>
+        </div>
+      </article>
+
+      <div class="departure-card">
+        <div class="departure-header">
+          <div>
+            <span class="summary-label">DEPARTURE TIME</span>
+            <strong id="departureLabel">Leaving now</strong>
+          </div>
+          <div class="departure-actions">
+            <button type="button" id="bestWindowBtn" class="ghost-btn">Jump to driest hour</button>
+            <button type="button" id="leaveNowBtn" class="ghost-btn">Now</button>
+          </div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-wrap">
+            <input id="departureSlider" class="departure-slider" type="range" min="0" max="48" step="1" value="0" aria-label="Departure time offset in hours from now">
+            <div class="slider-ticks">
+              <span>Now</span>
+              <span>+12h</span>
+              <span>+24h</span>
+              <span>+36h</span>
+              <span>+48h</span>
+            </div>
+          </div>
+          <div class="hours-stepper" aria-label="Hours from now">
+            <button type="button" id="hoursDecBtn" class="step-btn" aria-label="Decrease departure hours by 1">−</button>
+            <label class="hours-input-wrap" for="departureHoursInput">
+              <span class="hours-prefix">+</span>
+              <input id="departureHoursInput" type="number" min="0" max="48" step="1" value="0" inputmode="numeric" aria-label="Departure hours from now">
+              <span class="hours-unit">h</span>
+            </label>
+            <button type="button" id="hoursIncBtn" class="step-btn" aria-label="Increase departure hours by 1">+</button>
+          </div>
+        </div>
+
+        <div class="window-wrap">
+          <div class="window-head">
+            <span class="summary-label">NEXT 24H DEPARTURE WINDOWS</span>
+            <span class="legend">
+              <span class="legend-item"><i class="swatch swatch-dry"></i>Dry</span>
+              <span class="legend-item"><i class="swatch swatch-watch"></i>Chance</span>
+              <span class="legend-item"><i class="swatch swatch-rain"></i>Rain</span>
+            </span>
+          </div>
+          <div id="windowStrip" class="window-strip" role="group" aria-label="Hourly departure conditions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-section">
+      <div id="map" class="route-map" aria-label="Interactive route weather map"></div>
+      <div class="map-legend" aria-hidden="true">
+        <span><i class="swatch swatch-dry"></i>&lt; 20%</span>
+        <span><i class="swatch swatch-watch"></i>20–49%</span>
+        <span><i class="swatch swatch-rain"></i>≥ 50% / Rain</span>
+      </div>
+    </section>
+
+    <section id="timelineSection" class="timeline-section" hidden>
+      <div class="timeline-header">
+        <h2>Route Checkpoints at ETA</h2>
+        <span id="checkpointCount" class="muted-note"></span>
+      </div>
+      <div id="checkpointList" class="checkpoint-list"></div>
+    </section>
+
+    <footer class="rw-footer">
+      Powered by <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a>,
+      <a href="https://openrouteservice.org/" target="_blank" rel="noopener noreferrer">OpenRouteService</a> /
+      <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>,
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>,
+      and <a href="https://maplibre.org/" target="_blank" rel="noopener noreferrer">MapLibre GL</a> +
+      <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>.
+    </footer>
+  </main>
+</body>
+</html>
