@@ -850,7 +850,24 @@
     const data = await res.json();
     const feat = data.features && data.features[0];
     const p = (feat && feat.properties) || {};
-    const name = p.city || p.town || p.village || p.municipality || p.district || p.county || p.state || p.name || null;
+
+    let name =
+      p.city ||
+      p.town ||
+      p.village ||
+      p.municipality ||
+      p.locality ||
+      p.district ||
+      p.suburb ||
+      null;
+
+    if (!name && p.county) {
+      name = /county/i.test(p.county) ? p.county : `${p.county} County`;
+    }
+    if (!name) {
+      name = p.name || p.state || null;
+    }
+
     if (name) state.reverseGeoCache.set(cacheKey, name);
     return name;
   }
@@ -886,6 +903,9 @@
   function updateCheckpointLabelUI(cpIndex) {
     const cp = state.checkpoints[cpIndex];
     if (!cp) return;
+    const evaluation = evaluateRouteForOffset(state.departureOffsetHours);
+    updateVerdictBanner(evaluation);
+
     const card = el.checkpointList.children[cpIndex];
     if (card) {
       const labelEl = card.querySelector('.cp-label');
@@ -893,7 +913,6 @@
     }
     const marker = state.markers[cpIndex];
     if (marker) {
-      const evaluation = evaluateRouteForOffset(state.departureOffsetHours);
       const sample = evaluation.samples[cpIndex];
       const wx = sample ? sample.wx : null;
       const dot = marker.getElement();
@@ -942,13 +961,7 @@
     }
   }
 
-  function renderForDeparture(fitBounds = false, overwriteInput = true) {
-    syncDepartureControls(overwriteInput);
-    const evaluation = evaluateRouteForOffset(state.departureOffsetHours);
-
-    el.verdictSection.hidden = false;
-    el.timelineSection.hidden = false;
-
+  function updateVerdictBanner(evaluation) {
     // Update verdict banner
     el.verdictBanner.classList.remove('verdict-dry', 'verdict-watch', 'verdict-cold', 'verdict-rain');
     const wetLabel = evaluation.worstWetSample ? evaluation.worstWetSample.cp.label : evaluation.firstWetLabel;
@@ -983,6 +996,16 @@
       el.verdictTitle.textContent = 'Top Down';
       el.verdictDetail.textContent = `Dry skies and ≥ ${state.minTempF}°F expected along the entire route at your ETA.`;
     }
+  }
+
+  function renderForDeparture(fitBounds = false, overwriteInput = true) {
+    syncDepartureControls(overwriteInput);
+    const evaluation = evaluateRouteForOffset(state.departureOffsetHours);
+
+    el.verdictSection.hidden = false;
+    el.timelineSection.hidden = false;
+
+    updateVerdictBanner(evaluation);
 
     const miles = state.routeData.totalDistM / 1609.344;
     el.statTrip.textContent = `${miles.toFixed(0)} mi · ${formatDuration(state.routeData.totalDurS)}`;
