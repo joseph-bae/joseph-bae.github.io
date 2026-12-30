@@ -689,9 +689,9 @@
     const wind = hourly.wind_speed_10m[bestIdx];
 
     let severity = 'dry';
-    if (prob >= RAIN_HIGH_PROB || precip >= RAIN_INCH_THRESHOLD || wmo.wet) {
+    if (prob >= RAIN_HIGH_PROB || precip >= RAIN_INCH_THRESHOLD) {
       severity = 'rain';
-    } else if (prob >= RAIN_WATCH_PROB || precip > 0) {
+    } else if (prob >= RAIN_WATCH_PROB || precip > 0 || (wmo.wet && prob >= 10)) {
       severity = 'watch';
     }
 
@@ -724,7 +724,7 @@
     let maxTemp = -Infinity;
     let maxWind = 0;
     let worst = 'dry';
-    let firstWetLabel = null;
+    let worstWetSample = null;
     let firstColdLabel = null;
 
     for (const s of samples) {
@@ -741,11 +741,24 @@
       if (s.wx.wind != null) maxWind = Math.max(maxWind, s.wx.wind);
 
       if (s.wx.severity === 'rain') {
-        if (worst !== 'rain') firstWetLabel = s.cp.label;
+        if (
+          worst !== 'rain' ||
+          !worstWetSample ||
+          s.wx.precip > worstWetSample.wx.precip ||
+          (s.wx.precip === worstWetSample.wx.precip && s.wx.prob > worstWetSample.wx.prob)
+        ) {
+          worstWetSample = s;
+        }
         worst = 'rain';
-      } else if (s.wx.severity === 'watch' && worst === 'dry') {
+      } else if (s.wx.severity === 'watch' && worst !== 'rain') {
+        if (
+          worst === 'dry' ||
+          !worstWetSample ||
+          s.wx.prob > worstWetSample.wx.prob
+        ) {
+          worstWetSample = s;
+        }
         worst = 'watch';
-        if (!firstWetLabel) firstWetLabel = s.cp.label;
       }
     }
 
@@ -761,7 +774,8 @@
       maxWind,
       worst,
       tooCold,
-      firstWetLabel,
+      worstWetSample,
+      firstWetLabel: worstWetSample ? worstWetSample.cp.label : null,
       firstColdLabel,
     };
   }
@@ -937,6 +951,10 @@
 
     // Update verdict banner
     el.verdictBanner.classList.remove('verdict-dry', 'verdict-watch', 'verdict-cold', 'verdict-rain');
+    const wetLabel = evaluation.worstWetSample ? evaluation.worstWetSample.cp.label : evaluation.firstWetLabel;
+    const wetProb = evaluation.worstWetSample ? evaluation.worstWetSample.wx.prob : evaluation.maxProb;
+    const wetPrecip = evaluation.worstWetSample ? evaluation.worstWetSample.wx.precip : evaluation.maxPrecip;
+
     if (evaluation.worst === 'rain') {
       el.verdictBanner.classList.add('verdict-rain');
       el.verdictIcon.textContent = '🌧️';
@@ -944,21 +962,21 @@
       const coldNote = evaluation.tooCold
         ? ` Also dips to ${evaluation.minTemp}°F near ${evaluation.firstColdLabel} (below ${state.minTempF}°F).`
         : '';
-      el.verdictDetail.textContent = `Rain expected along the route (up to ${evaluation.maxProb}% / ${evaluation.maxPrecip.toFixed(2)}"/hr), near ${evaluation.firstWetLabel}.${coldNote}`;
+      el.verdictDetail.textContent = `Rain expected near ${wetLabel} (${wetProb}% chance / ${wetPrecip.toFixed(2)}"/hr).${coldNote}`;
     } else if (evaluation.tooCold) {
       el.verdictBanner.classList.add('verdict-cold');
       el.verdictIcon.textContent = '🥶';
       el.verdictTitle.textContent = 'Top Up — Chilly';
       const rainNote =
         evaluation.worst === 'watch'
-          ? ` Spotty rain chance (${evaluation.maxProb}%) near ${evaluation.firstWetLabel}.`
+          ? ` Spotty rain chance (${wetProb}%) near ${wetLabel}.`
           : ' Skies look dry otherwise.';
       el.verdictDetail.textContent = `Drops to ${evaluation.minTemp}°F near ${evaluation.firstColdLabel} (below your ${state.minTempF}°F min).${rainNote}`;
     } else if (evaluation.worst === 'watch') {
       el.verdictBanner.classList.add('verdict-watch');
       el.verdictIcon.textContent = '⛅';
       el.verdictTitle.textContent = 'Watch the Sky';
-      el.verdictDetail.textContent = `Spotty chance of rain (up to ${evaluation.maxProb}%), starting near ${evaluation.firstWetLabel}.`;
+      el.verdictDetail.textContent = `Spotty chance of rain near ${wetLabel} (${wetProb}% chance).`;
     } else {
       el.verdictBanner.classList.add('verdict-dry');
       el.verdictIcon.textContent = '☀️';
