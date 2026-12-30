@@ -15,6 +15,9 @@
   --rain: #2b6cb0;
   --rain-bg: #eaf2fb;
   --rain-border: #b7d1ee;
+  --cold: #5c6bc0;
+  --cold-bg: #eef0fb;
+  --cold-border: #c5cbe9;
   --radius: 14px;
   --shadow: 0 1px 3px rgba(38, 50, 56, 0.06), 0 8px 24px rgba(38, 50, 56, 0.05);
 }
@@ -351,6 +354,61 @@ body {
   color: var(--teal-dark);
 }
 
+.meta-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.temp-pref {
+  align-items: center;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.temp-input-wrap {
+  align-items: center;
+  background: #f8faf9;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  height: 30px;
+  padding: 0 7px;
+}
+
+.temp-input-wrap:focus-within {
+  background: var(--surface);
+  border-color: var(--teal);
+}
+
+.temp-input-wrap input {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  padding: 0 2px;
+  text-align: center;
+  width: 38px;
+}
+
+.temp-input-wrap input::-webkit-inner-spin-button,
+.temp-input-wrap input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
 .ors-settings {
   color: var(--muted);
   font-size: 12px;
@@ -465,6 +523,15 @@ body {
 
 .verdict-banner.verdict-rain .verdict-eyebrow {
   color: var(--rain);
+}
+
+.verdict-banner.verdict-cold {
+  background: var(--cold-bg);
+  border-color: var(--cold-border);
+}
+
+.verdict-banner.verdict-cold .verdict-eyebrow {
+  color: var(--cold);
 }
 
 .verdict-main {
@@ -717,6 +784,7 @@ body {
 
 .swatch-dry { background: var(--dry); }
 .swatch-watch { background: var(--watch); }
+.swatch-cold { background: var(--cold); }
 .swatch-rain { background: var(--rain); }
 
 .window-strip {
@@ -740,6 +808,7 @@ body {
 }
 
 .window-bar.is-watch { background: var(--watch); }
+.window-bar.is-cold { background: var(--cold); }
 .window-bar.is-rain { background: var(--rain); }
 .window-bar.is-selected {
   border-color: var(--ink);
@@ -837,6 +906,7 @@ body {
 }
 
 .checkpoint-card.is-watch { border-left-color: var(--watch); }
+.checkpoint-card.is-cold { border-left-color: var(--cold); }
 .checkpoint-card.is-rain { border-left-color: var(--rain); }
 
 .cp-top {

@@ -2,6 +2,8 @@
   'use strict';
 
   const ORS_STORAGE_KEY = 'topdown_forecast_ors_key';
+  const MIN_TEMP_STORAGE_KEY = 'topdown_forecast_min_temp_f';
+  const DEFAULT_MIN_TEMP_F = 40;
   const RAIN_WATCH_PROB = 20;
   const RAIN_HIGH_PROB = 50;
   const RAIN_INCH_THRESHOLD = 0.02;
@@ -9,6 +11,7 @@
   const COLORS = {
     dry: '#167c70',
     watch: '#d99416',
+    cold: '#5c6bc0',
     rain: '#2b6cb0',
   };
 
@@ -53,7 +56,10 @@
     routeData: null,      // { coords: [[lat, lon], ...], totalDistM, totalDurS, provider, startName, endName }
     checkpoints: [],      // [{ index, label, lat, lon, distMi, elapsedSec, coordIdx, weather: hourly }]
     departureOffsetHours: 0,
+    minTempF: DEFAULT_MIN_TEMP_F,
     baseTimeUnix: Math.floor(Date.now() / 1000),
+    routeRunId: 0,
+    reverseGeoCache: new Map(),
   };
 
   const el = {};
@@ -72,6 +78,7 @@
     el.engineBadgeText = document.getElementById('engineBadgeText');
     el.orsKeyInput = document.getElementById('orsKeyInput');
     el.orsKeyState = document.getElementById('orsKeyState');
+    el.minTempInput = document.getElementById('minTempInput');
     el.saveOrsKeyBtn = document.getElementById('saveOrsKeyBtn');
     el.clearOrsKeyBtn = document.getElementById('clearOrsKeyBtn');
 
@@ -100,6 +107,7 @@
 
     initMap();
     loadOrsKeyUI();
+    loadMinTempUI();
     bindEvents();
   }
 
@@ -176,6 +184,33 @@
     }
   }
 
+  function loadMinTempUI() {
+    let saved = DEFAULT_MIN_TEMP_F;
+    try {
+      const raw = localStorage.getItem(MIN_TEMP_STORAGE_KEY);
+      if (raw !== null && raw.trim() !== '') {
+        const parsed = Math.round(Number(raw));
+        if (Number.isFinite(parsed)) saved = Math.min(110, Math.max(-20, parsed));
+      }
+    } catch { /* ignore storage errors */ }
+    state.minTempF = saved;
+    if (el.minTempInput) el.minTempInput.value = String(saved);
+  }
+
+  function setMinTempF(val, overwriteInput = true) {
+    const clamped = Math.min(110, Math.max(-20, Math.round(val)));
+    state.minTempF = clamped;
+    try {
+      localStorage.setItem(MIN_TEMP_STORAGE_KEY, String(clamped));
+    } catch { /* ignore storage errors */ }
+    if (overwriteInput && el.minTempInput) {
+      el.minTempInput.value = String(clamped);
+    }
+    if (state.routeData && state.checkpoints.length) {
+      renderForDeparture(false, true);
+    }
+  }
+
   function setEngineBadge(label, isOrs) {
     el.engineBadgeText.textContent = `Routing: ${label}`;
     el.engineBadge.classList.toggle('is-ors', Boolean(isOrs));
@@ -218,6 +253,19 @@
     });
 
     el.locateBtn.addEventListener('click', handleLocateMe);
+
+    el.minTempInput.addEventListener('input', () => {
+      const raw = el.minTempInput.value;
+      if (raw === '' || raw === '-') return;
+      const parsed = Math.round(Number(raw));
+      if (!Number.isFinite(parsed)) return;
+      setMinTempF(parsed, false);
+    });
+
+    el.minTempInput.addEventListener('blur', () => {
+      const parsed = Math.round(Number(el.minTempInput.value));
+      setMinTempF(Number.isFinite(parsed) ? parsed : DEFAULT_MIN_TEMP_F, true);
+    });
 
     el.saveOrsKeyBtn.addEventListener('click', () => {
       const val = el.orsKeyInput.value.trim();
@@ -677,6 +725,7 @@
     let maxWind = 0;
     let worst = 'dry';
     let firstWetLabel = null;
+    let firstColdLabel = null;
 
     for (const s of samples) {
       if (!s.wx) continue;
@@ -685,6 +734,9 @@
       if (s.wx.temp != null) {
         minTemp = Math.min(minTemp, s.wx.temp);
         maxTemp = Math.max(maxTemp, s.wx.temp);
+        if (s.wx.temp < state.minTempF && !firstColdLabel) {
+          firstColdLabel = s.cp.label;
+        }
       }
       if (s.wx.wind != null) maxWind = Math.max(maxWind, s.wx.wind);
 
@@ -697,6 +749,8 @@
       }
     }
 
+    const tooCold = minTemp !== Infinity && minTemp < state.minTempF;
+
     return {
       depUnix,
       samples,
@@ -706,7 +760,9 @@
       maxTemp: maxTemp === -Infinity ? null : maxTemp,
       maxWind,
       worst,
+      tooCold,
       firstWetLabel,
+      firstColdLabel,
     };
   }
 
@@ -715,8 +771,9 @@
     let bestScore = Infinity;
     for (let h = 0; h < 24; h++) {
       const res = evaluateRouteForOffset(h);
-      const penalty = res.worst === 'rain' ? 1000 : res.worst === 'watch' ? 200 : 0;
-      const score = penalty + res.maxProb + res.maxPrecip * 100 + h * 0.01;
+      const rainPenalty = res.worst === 'rain' ? 1000 : res.worst === 'watch' ? 200 : 0;
+      const coldPenalty = res.tooCold ? 600 : 0;
+      const score = rainPenalty + coldPenalty + res.maxProb + res.maxPrecip * 100 + h * 0.01;
       if (score < bestScore) {
         bestScore = score;
         bestHour = h;
@@ -750,15 +807,101 @@
       state.checkpoints = checkpoints;
       state.baseTimeUnix = Math.floor(Date.now() / 1000);
       state.departureOffsetHours = Number(el.departureSlider.value) || 0;
+      const runId = ++state.routeRunId;
 
       setStatus('');
       renderForDeparture(true);
+      resolveCheckpointCities(checkpoints, runId);
     } catch (err) {
       console.error(err);
       setStatus(err.message || 'Something went wrong while fetching route weather.', true);
     } finally {
       el.checkBtn.disabled = false;
       el.checkBtn.textContent = 'Check Route';
+    }
+  }
+
+  function delay(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  async function photonReverseCity(lat, lon) {
+    const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    if (state.reverseGeoCache.has(cacheKey)) {
+      return state.reverseGeoCache.get(cacheKey);
+    }
+    const url = `https://photon.komoot.io/reverse?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&limit=1&lang=en`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const feat = data.features && data.features[0];
+    const p = (feat && feat.properties) || {};
+    const name = p.city || p.town || p.village || p.municipality || p.district || p.county || p.state || p.name || null;
+    if (name) state.reverseGeoCache.set(cacheKey, name);
+    return name;
+  }
+
+  async function resolveCheckpointCities(checkpoints, runId) {
+    const middle = checkpoints.slice(1, -1);
+    if (!middle.length) return;
+
+    let cursor = 0;
+    const concurrency = 2;
+
+    async function worker() {
+      while (cursor < middle.length) {
+        if (runId !== state.routeRunId) return;
+        const cp = middle[cursor++];
+        try {
+          const city = await photonReverseCity(cp.lat, cp.lon);
+          if (runId !== state.routeRunId) return;
+          if (city && city !== cp.label) {
+            cp.label = city;
+            updateCheckpointLabelUI(cp.index);
+          }
+        } catch {
+          // Leave as "Mile X" on error or throttle
+        }
+        await delay(120);
+      }
+    }
+
+    await Promise.all(Array.from({ length: Math.min(concurrency, middle.length) }, worker));
+  }
+
+  function updateCheckpointLabelUI(cpIndex) {
+    const cp = state.checkpoints[cpIndex];
+    if (!cp) return;
+    const card = el.checkpointList.children[cpIndex];
+    if (card) {
+      const labelEl = card.querySelector('.cp-label');
+      if (labelEl) labelEl.textContent = cp.label;
+    }
+    const marker = state.markers[cpIndex];
+    if (marker) {
+      const evaluation = evaluateRouteForOffset(state.departureOffsetHours);
+      const sample = evaluation.samples[cpIndex];
+      const wx = sample ? sample.wx : null;
+      const dot = marker.getElement();
+      if (dot) dot.title = `${cp.label}${wx ? ` — ${wx.prob}% rain` : ''}`;
+      const popup = marker.getPopup();
+      if (popup && sample) {
+        popup.setHTML(`
+          <p class="popup-title">${escapeHtml(cp.label)} ${wx ? wx.icon : ''}</p>
+          <p class="popup-eta">ETA ${escapeHtml(formatDateTime(sample.etaUnix))} · Mile ${Math.round(cp.distMi)}</p>
+          ${
+            wx
+              ? `<div class="popup-grid">
+                  <span>Condition</span><strong>${escapeHtml(wx.label)}</strong>
+                  <span>Rain chance</span><strong>${wx.prob}%</strong>
+                  <span>Precip</span><strong>${wx.precip.toFixed(2)} in/hr</strong>
+                  <span>Temp</span><strong>${wx.temp != null ? `${wx.temp}°F` : '—'}</strong>
+                  <span>Wind</span><strong>${wx.wind != null ? `${wx.wind} mph` : '—'}</strong>
+                </div>`
+              : '<em>No forecast data</em>'
+          }
+        `);
+      }
     }
   }
 
@@ -793,22 +936,34 @@
     el.timelineSection.hidden = false;
 
     // Update verdict banner
-    el.verdictBanner.classList.remove('verdict-dry', 'verdict-watch', 'verdict-rain');
-    if (evaluation.worst === 'dry') {
-      el.verdictBanner.classList.add('verdict-dry');
-      el.verdictIcon.textContent = '☀️';
-      el.verdictTitle.textContent = 'Top Down';
-      el.verdictDetail.textContent = 'Dry skies expected along the entire route at your ETA.';
+    el.verdictBanner.classList.remove('verdict-dry', 'verdict-watch', 'verdict-cold', 'verdict-rain');
+    if (evaluation.worst === 'rain') {
+      el.verdictBanner.classList.add('verdict-rain');
+      el.verdictIcon.textContent = '🌧️';
+      el.verdictTitle.textContent = 'Top Up';
+      const coldNote = evaluation.tooCold
+        ? ` Also dips to ${evaluation.minTemp}°F near ${evaluation.firstColdLabel} (below ${state.minTempF}°F).`
+        : '';
+      el.verdictDetail.textContent = `Rain expected along the route (up to ${evaluation.maxProb}% / ${evaluation.maxPrecip.toFixed(2)}"/hr), near ${evaluation.firstWetLabel}.${coldNote}`;
+    } else if (evaluation.tooCold) {
+      el.verdictBanner.classList.add('verdict-cold');
+      el.verdictIcon.textContent = '🥶';
+      el.verdictTitle.textContent = 'Top Up — Chilly';
+      const rainNote =
+        evaluation.worst === 'watch'
+          ? ` Spotty rain chance (${evaluation.maxProb}%) near ${evaluation.firstWetLabel}.`
+          : ' Skies look dry otherwise.';
+      el.verdictDetail.textContent = `Drops to ${evaluation.minTemp}°F near ${evaluation.firstColdLabel} (below your ${state.minTempF}°F min).${rainNote}`;
     } else if (evaluation.worst === 'watch') {
       el.verdictBanner.classList.add('verdict-watch');
       el.verdictIcon.textContent = '⛅';
       el.verdictTitle.textContent = 'Watch the Sky';
       el.verdictDetail.textContent = `Spotty chance of rain (up to ${evaluation.maxProb}%), starting near ${evaluation.firstWetLabel}.`;
     } else {
-      el.verdictBanner.classList.add('verdict-rain');
-      el.verdictIcon.textContent = '🌧️';
-      el.verdictTitle.textContent = 'Top Up';
-      el.verdictDetail.textContent = `Rain expected along the route (up to ${evaluation.maxProb}% / ${evaluation.maxPrecip.toFixed(2)}"/hr), near ${evaluation.firstWetLabel}.`;
+      el.verdictBanner.classList.add('verdict-dry');
+      el.verdictIcon.textContent = '☀️';
+      el.verdictTitle.textContent = 'Top Down';
+      el.verdictDetail.textContent = `Dry skies and ≥ ${state.minTempF}°F expected along the entire route at your ETA.`;
     }
 
     const miles = state.routeData.totalDistM / 1609.344;
@@ -837,18 +992,41 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'window-bar';
-      if (res.worst === 'watch') btn.classList.add('is-watch');
       if (res.worst === 'rain') btn.classList.add('is-rain');
+      else if (res.tooCold) btn.classList.add('is-cold');
+      else if (res.worst === 'watch') btn.classList.add('is-watch');
       if (h === state.departureOffsetHours) btn.classList.add('is-selected');
       const timeText = h === 0 ? 'Now' : formatTime(res.depUnix);
-      const verdictText = res.worst === 'dry' ? 'Dry' : res.worst === 'watch' ? 'Chance' : 'Rain';
-      btn.title = `${timeText}: ${verdictText} (max ${res.maxProb}%)`;
+      const verdictText =
+        res.worst === 'rain'
+          ? 'Rain'
+          : res.tooCold
+          ? `Chilly (${res.minTemp}°F)`
+          : res.worst === 'watch'
+          ? 'Chance'
+          : 'Good';
+      btn.title = `${timeText}: ${verdictText} (max ${res.maxProb}%${res.minTemp != null ? `, low ${res.minTemp}°F` : ''})`;
       btn.setAttribute('aria-label', btn.title);
       btn.addEventListener('click', () => {
         setDepartureOffset(h);
       });
       el.windowStrip.appendChild(btn);
     }
+  }
+
+  function visualSeverity(wx) {
+    if (!wx) return 'dry';
+    if (wx.severity === 'rain') return 'rain';
+    if (wx.temp != null && wx.temp < state.minTempF) return 'cold';
+    if (wx.severity === 'watch') return 'watch';
+    return 'dry';
+  }
+
+  function worstVisualSeverity(a, b) {
+    const order = { dry: 0, watch: 1, cold: 2, rain: 3 };
+    const sa = visualSeverity(a);
+    const sb = visualSeverity(b);
+    return order[sa] >= order[sb] ? sa : sb;
   }
 
   function renderMap(evaluation, fitBounds) {
@@ -884,12 +1062,7 @@
       const b = samples[i + 1];
       const segCoords = lngLatCoords.slice(a.cp.coordIdx, b.cp.coordIdx + 1);
       if (segCoords.length < 2) continue;
-      const sev =
-        a.wx?.severity === 'rain' || b.wx?.severity === 'rain'
-          ? 'rain'
-          : a.wx?.severity === 'watch' || b.wx?.severity === 'watch'
-          ? 'watch'
-          : 'dry';
+      const sev = worstVisualSeverity(a.wx, b.wx);
       segmentFeatures.push({
         type: 'Feature',
         geometry: { type: 'LineString', coordinates: segCoords },
@@ -907,7 +1080,7 @@
 
     samples.forEach((s, idx) => {
       const isEnd = idx === 0 || idx === samples.length - 1;
-      const sev = s.wx ? s.wx.severity : 'dry';
+      const sev = visualSeverity(s.wx);
 
       const dot = document.createElement('div');
       dot.className = `rw-marker${isEnd ? ' is-endpoint' : ''}`;
@@ -956,8 +1129,10 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'checkpoint-card';
-      if (wx?.severity === 'watch') card.classList.add('is-watch');
-      if (wx?.severity === 'rain') card.classList.add('is-rain');
+      const sev = visualSeverity(wx);
+      if (sev === 'watch') card.classList.add('is-watch');
+      if (sev === 'cold') card.classList.add('is-cold');
+      if (sev === 'rain') card.classList.add('is-rain');
 
       card.innerHTML = `
         <div class="cp-top">

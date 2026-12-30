@@ -86,17 +86,27 @@
             <button type="button" class="preset-chip" data-start="Seoul, South Korea" data-end="Busan, South Korea">Seoul → Busan</button>
           </div>
 
-          <details class="ors-settings">
-            <summary>OpenRouteService API key <span id="orsKeyState" class="key-pill">optional</span></summary>
-            <div class="ors-panel">
-              <p>Paste a free <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener noreferrer">OpenRouteService</a> API key to use ORS for routing. Stored only in this browser. Without a key, routes fall back to the public OSRM server.</p>
-              <div class="ors-input-row">
-                <input id="orsKeyInput" type="password" placeholder="eyJvcmciOiI..." spellcheck="false" autocomplete="off">
-                <button type="button" id="saveOrsKeyBtn" class="secondary-btn">Save</button>
-                <button type="button" id="clearOrsKeyBtn" class="ghost-btn">Clear</button>
+          <div class="meta-controls">
+            <label class="temp-pref" for="minTempInput" title="Minimum temperature for a Top Down recommendation (saved in this browser)">
+              <span>Min top-down temp</span>
+              <span class="temp-input-wrap">
+                <input id="minTempInput" type="number" min="-20" max="110" step="1" value="40" inputmode="numeric" aria-label="Minimum temperature in Fahrenheit for top down">
+                <span>°F</span>
+              </span>
+            </label>
+
+            <details class="ors-settings">
+              <summary>OpenRouteService API key <span id="orsKeyState" class="key-pill">optional</span></summary>
+              <div class="ors-panel">
+                <p>Paste a free <a href="https://openrouteservice.org/dev/#/signup" target="_blank" rel="noopener noreferrer">OpenRouteService</a> API key to use ORS for routing. Stored only in this browser. Without a key, routes fall back to the public OSRM server.</p>
+                <div class="ors-input-row">
+                  <input id="orsKeyInput" type="password" placeholder="eyJvcmciOiI..." spellcheck="false" autocomplete="off">
+                  <button type="button" id="saveOrsKeyBtn" class="secondary-btn">Save</button>
+                  <button type="button" id="clearOrsKeyBtn" class="ghost-btn">Clear</button>
+                </div>
               </div>
-            </div>
-          </details>
+            </details>
+          </div>
         </div>
       </form>
 
@@ -170,8 +180,9 @@
           <div class="window-head">
             <span class="summary-label">NEXT 24H DEPARTURE WINDOWS</span>
             <span class="legend">
-              <span class="legend-item"><i class="swatch swatch-dry"></i>Dry</span>
+              <span class="legend-item"><i class="swatch swatch-dry"></i>Good</span>
               <span class="legend-item"><i class="swatch swatch-watch"></i>Chance</span>
+              <span class="legend-item"><i class="swatch swatch-cold"></i>Chilly</span>
               <span class="legend-item"><i class="swatch swatch-rain"></i>Rain</span>
             </span>
           </div>
@@ -183,9 +194,10 @@
     <section class="map-section">
       <div id="map" class="route-map" aria-label="Interactive route weather map"></div>
       <div class="map-legend" aria-hidden="true">
-        <span><i class="swatch swatch-dry"></i>&lt; 20%</span>
-        <span><i class="swatch swatch-watch"></i>20–49%</span>
-        <span><i class="swatch swatch-rain"></i>≥ 50% / Rain</span>
+        <span><i class="swatch swatch-dry"></i>Good</span>
+        <span><i class="swatch swatch-watch"></i>Chance</span>
+        <span><i class="swatch swatch-cold"></i>Chilly</span>
+        <span><i class="swatch swatch-rain"></i>Rain</span>
       </div>
     </section>
 
