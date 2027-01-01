@@ -903,13 +903,23 @@ body {
   transform: scale(0.95);
 }
 
-.tile.drag-over {
+.tile.drag-over,
+.tile.swap-selected {
   border-style: solid;
   border-width: 2.5px;
   border-color: var(--gold);
   background: var(--gold-soft);
   transform: scale(1.04);
   box-shadow: 0 0 0 3px var(--gold-glow);
+}
+
+.tile.swap-selected {
+  animation: swapPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes swapPulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--gold-glow); }
+  50% { box-shadow: 0 0 0 6px rgba(201, 150, 59, 0.18); }
 }
 
 /* Status messages */

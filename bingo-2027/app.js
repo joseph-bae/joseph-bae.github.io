@@ -75,6 +75,7 @@ let activeCard = 'joseph';
 let viewMode = window.innerWidth > 960 ? 'split' : 'single';
 let isArrangeMode = false;
 let dragSource = null; // { cardId, pos }
+let selectedForSwap = null; // { cardId, pos } for tap-to-swap on mobile/desktop
 let lastToggledKey = null;
 let editingContext = null; // { cardName, position, item }
 let pendingPhotoFile = null;
@@ -160,17 +161,18 @@ function bindUIEvents() {
     });
   }
 
-  // Toggle Arrange (drag-to-reorder) mode
+  // Toggle Arrange (drag or tap-to-swap) mode
   arrangeBtn.addEventListener('click', () => {
     isArrangeMode = !isArrangeMode;
     dragSource = null;
+    selectedForSwap = null;
     arrangeBtn.classList.toggle('active', isArrangeMode);
     arrangeBtn.setAttribute('aria-pressed', String(isArrangeMode));
     arrangeBtn.textContent = isArrangeMode ? 'Done arranging' : 'Arrange';
     boardsContainer.classList.toggle('arrange-mode', isArrangeMode);
 
     if (isArrangeMode) {
-      appStatus.textContent = 'Drag any square onto another square on the same card to swap them.';
+      appStatus.textContent = 'Tap one square then another (or drag on desktop) to swap them.';
       appStatus.classList.remove('error');
     } else {
       appStatus.textContent = '';
@@ -667,6 +669,9 @@ function createBoardElement(card) {
       if (item.is_completed) classes.push('done');
       if (winningPositions.has(pos)) classes.push('bingo-line');
       if (lastToggledKey === `${card.id}:${pos}`) classes.push('just-toggled');
+      if (isArrangeMode && selectedForSwap?.cardId === card.id && selectedForSwap?.pos === pos) {
+        classes.push('swap-selected');
+      }
       tile.className = classes.join(' ');
       tile.setAttribute('aria-pressed', String(item.is_completed));
       tile.title = item.is_completed && item.completed_at
@@ -687,7 +692,10 @@ function createBoardElement(card) {
       tile.appendChild(text);
 
       tile.addEventListener('click', () => {
-        if (isArrangeMode) return;
+        if (isArrangeMode) {
+          handleArrangeTap(card.id, pos, item);
+          return;
+        }
         if (item.is_completed) {
           openModal(card.id, pos, item);
         } else {
@@ -735,7 +743,11 @@ function createBoardElement(card) {
 
       tile.append(plus, label);
       tile.addEventListener('click', () => {
-        if (!isArrangeMode) openModal(card.id, pos, null);
+        if (isArrangeMode) {
+          handleArrangeTap(card.id, pos, null);
+        } else {
+          openModal(card.id, pos, null);
+        }
       });
       wrap.appendChild(tile);
     }
@@ -789,6 +801,41 @@ function createBoardElement(card) {
 
   section.append(header, track, letters, grid);
   return section;
+}
+
+function handleArrangeTap(cardId, pos, item) {
+  if (!selectedForSwap) {
+    if (!item) {
+      appStatus.textContent = 'Pick a filled square first, then tap where to move it.';
+      return;
+    }
+    selectedForSwap = { cardId, pos };
+    appStatus.textContent = 'Now tap another square on the same card to swap (or tap again to cancel).';
+    renderBoards();
+    return;
+  }
+
+  // Tapping the same square cancels selection
+  if (selectedForSwap.cardId === cardId && selectedForSwap.pos === pos) {
+    selectedForSwap = null;
+    appStatus.textContent = 'Tap one square then another (or drag on desktop) to swap them.';
+    renderBoards();
+    return;
+  }
+
+  // Tapping on the other card switches selection to that square
+  if (selectedForSwap.cardId !== cardId) {
+    selectedForSwap = item ? { cardId, pos } : null;
+    appStatus.textContent = item
+      ? 'Now tap another square on the same card to swap.'
+      : 'Pick a filled square first, then tap where to move it.';
+    renderBoards();
+    return;
+  }
+
+  const fromPos = selectedForSwap.pos;
+  selectedForSwap = null;
+  swapPositions(cardId, fromPos, pos);
 }
 
 // ----------------------------------------------------------------------------
