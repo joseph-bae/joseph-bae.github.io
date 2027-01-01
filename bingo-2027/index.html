@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>2027 Bingo — Joseph &amp; Eileen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Fraunces:opsz,wght@9..144,500;9..144,650&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="page">
+    <header class="site-header">
+      <div class="brand">
+        <img
+          src="./Cats/stickers/1_sticker.png"
+          alt=""
+          class="sticker header-sticker"
+          aria-hidden="true"
+        />
+        <div>
+          <span class="eyebrow">New Year · 2027</span>
+          <h1>Joseph &amp; Eileen</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="logout-btn" class="btn btn-ghost hidden" type="button">Log out</button>
+      </div>
+    </header>
+
+    <!-- Sign-in screen -->
+    <main id="auth-view" class="auth-shell">
+      <section class="auth-card">
+        <img
+          src="./Cats/stickers/Picture3_sticker.png"
+          alt=""
+          class="sticker auth-top-sticker"
+          aria-hidden="true"
+        />
+        <img
+          src="./Cats/stickers/1_sticker.png"
+          alt=""
+          class="sticker auth-corner-sticker"
+          aria-hidden="true"
+        />
+        <div class="auth-decoration" aria-hidden="true">
+          <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+        </div>
+        <h2>Welcome back</h2>
+        <p class="auth-subtitle">Sign in to check off goals and see each other&rsquo;s 2027 cards.</p>
+
+        <form id="login-form" class="auth-form">
+          <label class="field">
+            <span>Email</span>
+            <input id="email" type="email" placeholder="you@example.com" required autocomplete="email" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn btn-primary">Sign in</button>
+        </form>
+
+        <p id="auth-status" class="status-msg" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <!-- Main app screen -->
+    <main id="app-view" class="hidden">
+      <div class="toolbar">
+        <div class="switcher" role="tablist" aria-label="Choose a bingo card">
+          <button type="button" role="tab" class="switch-tab active" data-card="joseph" aria-selected="true">
+            <span class="dot dot-joseph"></span>
+            Joseph
+            <span id="tab-count-joseph" class="tab-count">0/25</span>
+          </button>
+          <button type="button" role="tab" class="switch-tab" data-card="eileen" aria-selected="false">
+            <span class="dot dot-eileen"></span>
+            Eileen
+            <span id="tab-count-eileen" class="tab-count">0/25</span>
+          </button>
+        </div>
+        <div class="toolbar-right">
+          <button id="arrange-btn" class="btn btn-ghost btn-compact" type="button" aria-pressed="false">
+            Arrange
+          </button>
+          <div id="sync-badge" class="sync-badge" title="Connection status">
+            <span class="sync-dot"></span>
+            <span id="sync-label">Synced</span>
+          </div>
+        </div>
+      </div>
+
+      <section id="boards-container" class="boards single-view" aria-live="polite">
+        <!-- Rendered by app.js -->
+      </section>
+
+      <p id="app-status" class="status-msg app-status" role="status" aria-live="polite"></p>
+
+      <footer class="sticker-footer" aria-hidden="true">
+        <img src="./Cats/stickers/Picture10_sticker.png" alt="" class="sticker footer-sticker footer-left" />
+        <img src="./Cats/stickers/Picture3_sticker.png" alt="" class="sticker footer-sticker footer-center" />
+        <img src="./Cats/stickers/Picture5_sticker.png" alt="" class="sticker footer-sticker footer-right" />
+      </footer>
+    </main>
+  </div>
+
+  <!-- Decorative side peeker on wide desktop screens -->
+  <img
+    src="./Cats/stickers/Picture4_sticker.png"
+    alt=""
+    class="sticker page-peeker-left"
+    aria-hidden="true"
+  />
+
+  <!-- Square detail / note / edit modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
+    <div class="modal">
+      <img
+        src="./Cats/stickers/Picture7_sticker.png"
+        alt=""
+        class="sticker modal-sticker"
+        aria-hidden="true"
+      />
+      <div class="modal-header">
+        <div>
+          <span id="modal-card-badge" class="card-badge">Joseph</span>
+          <h3 id="modal-heading">Edit square</h3>
+        </div>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="modal-form" class="modal-form">
+        <label class="field">
+          <span>Goal</span>
+          <textarea id="modal-title" rows="2" maxlength="140" placeholder="e.g. Run a 5K together" required></textarea>
+        </label>
+
+        <label class="field">
+          <span>Note or memory</span>
+          <textarea id="modal-notes" rows="3" maxlength="500" placeholder="Add a date, spot, or favorite memory..."></textarea>
+        </label>
+
+        <div class="field photo-section">
+          <span>Photo memory</span>
+          <div id="modal-photo-frame" class="photo-preview hidden">
+            <img id="modal-photo-img" alt="Bingo memory preview" />
+          </div>
+          <div class="photo-controls">
+            <label class="btn btn-ghost file-btn">
+              <span id="modal-photo-btn-label">Add photo</span>
+              <input id="modal-photo-input" type="file" accept="image/*" hidden />
+            </label>
+            <button id="modal-photo-remove" class="btn btn-ghost btn-danger-ghost hidden" type="button">
+              Remove
+            </button>
+          </div>
+          <span class="photo-hint">Auto-resized in your browser so uploads stay fast &amp; light.</span>
+        </div>
+
+        <div class="checkbox-row">
+          <label class="checkbox-label">
+            <input id="modal-completed" type="checkbox" />
+            <span>Marked completed</span>
+          </label>
+          <label id="modal-date-wrap" class="date-picker-wrap hidden">
+            <svg class="calendar-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <input id="modal-completed-date" class="date-input" type="date" aria-label="Completion date" />
+          </label>
+        </div>
+
+        <p id="modal-error" class="status-msg error"></p>
+
+        <div class="modal-actions">
+          <button id="modal-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="modal-save" class="btn btn-primary" type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
