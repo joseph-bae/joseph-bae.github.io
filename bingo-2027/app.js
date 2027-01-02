@@ -540,6 +540,38 @@ function subscribeToUpdates() {
 // ----------------------------------------------------------------------------
 // 3. Bingo Detection & UI Rendering
 // ----------------------------------------------------------------------------
+function createPawSvg(className) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 64 64');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', className);
+
+  const toes = [
+    { cx: '16', cy: '24', rx: '5.5', ry: '7.2', transform: 'rotate(-24 16 24)' },
+    { cx: '26.5', cy: '14.5', rx: '5.4', ry: '7.4', transform: 'rotate(-7 26.5 14.5)' },
+    { cx: '38.5', cy: '14.5', rx: '5.4', ry: '7.4', transform: 'rotate(7 38.5 14.5)' },
+    { cx: '48.5', cy: '24', rx: '5.5', ry: '7.2', transform: 'rotate(24 48.5 24)' },
+  ];
+
+  for (const attrs of toes) {
+    const ellipse = document.createElementNS(ns, 'ellipse');
+    for (const [k, v] of Object.entries(attrs)) {
+      ellipse.setAttribute(k, v);
+    }
+    svg.appendChild(ellipse);
+  }
+
+  const pad = document.createElementNS(ns, 'path');
+  pad.setAttribute(
+    'd',
+    'M32 28c-8.8 0-15.5 6.8-15.5 13 0 5.2 3.8 8.8 8.2 8.8 3.2 0 5.2-1.8 7.3-1.8s4.1 1.8 7.3 1.8c4.4 0 8.2-3.6 8.2-8.8C47.5 34.8 40.8 28 32 28z'
+  );
+  svg.appendChild(pad);
+
+  return svg;
+}
+
 function getBingoInfo(cardMap) {
   const lines = [];
   const winningPositions = new Set();
@@ -679,11 +711,15 @@ function createBoardElement(card) {
         : `${item.title} — Click to mark complete`;
 
       if (item.is_completed) {
-        const check = document.createElement('span');
-        check.className = 'tile-check';
-        check.setAttribute('aria-hidden', 'true');
-        check.textContent = '✓';
-        tile.appendChild(check);
+        const watermark = createPawSvg('tile-paw-watermark');
+        const seal = document.createElement('span');
+        seal.className = 'tile-paw-seal';
+        seal.setAttribute('aria-hidden', 'true');
+        const sealInner = document.createElement('span');
+        sealInner.className = 'tile-paw-seal-inner';
+        sealInner.appendChild(createPawSvg('tile-paw-seal-icon'));
+        seal.appendChild(sealInner);
+        tile.append(watermark, seal);
       }
 
       const text = document.createElement('span');
